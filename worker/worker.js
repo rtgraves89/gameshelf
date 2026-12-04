@@ -22,6 +22,9 @@ async function setup(db) {
   await db.batch([
     db.prepare('CREATE TABLE IF NOT EXISTS idx (k TEXT PRIMARY KEY, seq INTEGER NOT NULL, mtime INTEGER NOT NULL, deleted INTEGER NOT NULL, parts INTEGER NOT NULL, ver TEXT NOT NULL)'),
     db.prepare('CREATE INDEX IF NOT EXISTS idx_seq ON idx (seq)'),
+    db.prepare('CREATE TABLE IF NOT EXISTS passkey (id TEXT PRIMARY KEY, spki TEXT NOT NULL, khash TEXT NOT NULL)'),
+    db.prepare('CREATE TABLE IF NOT EXISTS session (hash TEXT PRIMARY KEY, khash TEXT NOT NULL, expires INTEGER NOT NULL)'),
+    db.prepare('CREATE TABLE IF NOT EXISTS used (c TEXT PRIMARY KEY, expires INTEGER NOT NULL)'),
     db.prepare('CREATE TABLE IF NOT EXISTS part (k TEXT NOT NULL, ver TEXT NOT NULL, n INTEGER NOT NULL, v TEXT NOT NULL, PRIMARY KEY (k, ver, n))')
   ]);
   ready = true;
@@ -64,6 +67,97 @@ async function sync(request, url, env, reply) {
   return json({ ok: true });
 }
 
+/* ---------- passkeys: Face ID or Touch ID instead of typing the access key ---------- */
+// Passkeys and sessions are tied to the access key, so changing ACCESS_KEY signs everything out.
+const enc = new TextEncoder();
+const b64 = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const unb64 = s => Uint8Array.from(atob(String(s).replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+const sha = async v => new Uint8Array(await crypto.subtle.digest('SHA-256', typeof v === 'string' ? enc.encode(v) : v));
+const random = () => b64(crypto.getRandomValues(new Uint8Array(32)));
+const keyHash = async env => b64(await sha('key:' + env.ACCESS_KEY));
+const hmacKey = env => crypto.subtle.importKey('raw', enc.encode(env.ACCESS_KEY), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
+async function makeChallenge(env, kind) {
+  const body = `${kind}.${Date.now() + 300000}.${random()}`;
+  return b64(enc.encode(body + '.' + b64(await crypto.subtle.sign('HMAC', await hmacKey(env), enc.encode(body)))));
+}
+async function checkClient(env, clientData, type, kind) {
+  const c = JSON.parse(new TextDecoder().decode(clientData));
+  if (c.type !== type || c.origin !== env.ALLOWED_ORIGIN) return null;
+  const [k, exp, r, mac] = new TextDecoder().decode(unb64(c.challenge)).split('.');
+  if (k !== kind || !(Number(exp) > Date.now())) return null;
+  return await crypto.subtle.verify('HMAC', await hmacKey(env), unb64(mac), enc.encode(`${k}.${exp}.${r}`)) ? { challenge: c.challenge, expires: Number(exp) } : null;
+}
+async function checkAuthData(env, data) {
+  const want = await sha(new URL(env.ALLOWED_ORIGIN).hostname);
+  // Flags: the person was present (1) and verified with Face ID, Touch ID or a passcode (4).
+  return data.length >= 37 && want.every((x, i) => data[i] === x) && (data[32] & 5) === 5;
+}
+// Safari signs in DER form; the Worker's verifier wants the two numbers side by side.
+function rawSignature(der) {
+  let i = der[1] & 0x80 ? 2 + (der[1] & 0x7f) : 2;
+  const out = new Uint8Array(64);
+  for (const end of [32, 64]) {
+    const len = der[i + 1];
+    let v = der.slice(i + 2, i + 2 + len);
+    while (v.length > 32) v = v.slice(1);
+    out.set(v, end - v.length);
+    i += 2 + len;
+  }
+  return out;
+}
+const importKey = spki => crypto.subtle.importKey('spki', spki, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
+async function newSession(env) {
+  const token = random(), now = Date.now();
+  await env.DB.batch([
+    env.DB.prepare('DELETE FROM session WHERE expires < ?').bind(now),
+    env.DB.prepare('INSERT INTO session (hash, khash, expires) VALUES (?, ?, ?)').bind(b64(await sha(token)), await keyHash(env), now + 90 * 864e5)
+  ]);
+  return token;
+}
+async function validSession(env, token) {
+  if (!env.DB || !token) return false;
+  await setup(env.DB);
+  return !!await env.DB.prepare('SELECT 1 AS ok FROM session WHERE hash = ? AND khash = ? AND expires > ?').bind(b64(await sha(token)), await keyHash(env), Date.now()).first();
+}
+async function auth(request, path, env, reply, isKey) {
+  if (request.method !== 'POST') return reply('not found', 404);
+  if (!env.DB) return reply('no database', 501);
+  if (!env.ALLOWED_ORIGIN) return reply('set ALLOWED_ORIGIN', 501);
+  await setup(env.DB);
+  const json = o => reply(JSON.stringify(o), 200, 'application/json'), token = request.headers.get('X-Auth-Token') || '';
+  if (path === '/auth/signout') {
+    await env.DB.prepare('DELETE FROM session WHERE hash = ?').bind(b64(await sha(token))).run();
+    return json({ ok: true });
+  }
+  // Only someone holding the access key can add a passkey.
+  if (path === '/auth/register-options') return isKey ? json({ challenge: await makeChallenge(env, 'reg') }) : reply('unauthorised', 401);
+  if (path === '/auth/login-options') return json({ challenge: await makeChallenge(env, 'login') });
+  const text = await request.text();
+  if (text.length > 8000) return reply('too long', 413);
+  const b = JSON.parse(text);
+  if (path === '/auth/register') {
+    if (!isKey) return reply('unauthorised', 401);
+    const spki = unb64(b.publicKey);
+    if (!await checkClient(env, unb64(b.clientData), 'webauthn.create', 'reg') || !await checkAuthData(env, unb64(b.authData))) return reply('unauthorised', 401);
+    await importKey(spki);
+    await env.DB.prepare('INSERT OR REPLACE INTO passkey (id, spki, khash) VALUES (?, ?, ?)').bind(String(b.id), b64(spki), await keyHash(env)).run();
+    return json({ token: await newSession(env) });
+  }
+  if (path === '/auth/login') {
+    const row = await env.DB.prepare('SELECT spki FROM passkey WHERE id = ? AND khash = ?').bind(String(b.id), await keyHash(env)).first();
+    const clientData = unb64(b.clientData), authData = unb64(b.authData);
+    const client = row && await checkClient(env, clientData, 'webauthn.get', 'login');
+    if (!client || !await checkAuthData(env, authData)) return reply('unauthorised', 401);
+    const signed = new Uint8Array([...authData, ...await sha(clientData)]);
+    if (!await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, await importKey(unb64(row.spki)), rawSignature(unb64(b.signature)), signed)) return reply('unauthorised', 401);
+    await env.DB.prepare('DELETE FROM used WHERE expires < ?').bind(Date.now()).run();
+    const fresh = await env.DB.prepare('INSERT OR IGNORE INTO used (c, expires) VALUES (?, ?)').bind(client.challenge, client.expires).run();
+    if (!fresh.meta.changes) return reply('unauthorised', 401);
+    return json({ token: await newSession(env) });
+  }
+  return reply('not found', 404);
+}
+
 export default {
   async fetch(request, env) {
     const cors = {
@@ -73,9 +167,12 @@ export default {
     };
     const reply = (body, status, type) => new Response(body, { status, headers: { ...cors, 'Content-Type': type || 'text/plain' } });
     if (request.method === 'OPTIONS') return new Response(null, { headers: cors });
-    if (!env.ACCESS_KEY || request.headers.get('X-Auth-Token') !== env.ACCESS_KEY) return reply('unauthorised', 401);
-    const url = new URL(request.url), path = url.pathname;
+    if (!env.ACCESS_KEY) return reply('unauthorised', 401);
+    const url = new URL(request.url), path = url.pathname, sent = request.headers.get('X-Auth-Token');
     try {
+      const isKey = sent === env.ACCESS_KEY;
+      if (path.startsWith('/auth/')) return await auth(request, path, env, reply, isKey);
+      if (!isKey && !await validSession(env, sent)) return reply('unauthorised', 401);
       if (path.startsWith('/sync/')) return await sync(request, url, env, reply);
       const image = path.match(/^\/image\/([A-Za-z0-9_-]+)$/);
       if (request.method === 'GET' && image) {

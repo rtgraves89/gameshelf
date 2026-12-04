@@ -233,7 +233,7 @@ function stats(){const o=games.filter(g=>g.status==='owned'),w=games.filter(g=>g
  const top=o.filter(g=>g.value).sort((a,b)=>b.value-a.value).slice(0,5);
  return `<h1>Stats</h1><div class="tiles">${tile(o.length,'Games owned')}${tile((o.length?Math.round(fin/o.length*100):0)+'%',`Beaten (${fin})`)}${tile(money(paid),'Total paid')}${tile(money(value),`Current value (${value>=paid?'+':'−'}${money(Math.abs(value-paid))})`)}${tile(Math.round(sum(o,g=>g.hours))+' h','Hours played')}${tile(o.filter(g=>g.platinum).length+' / '+o.filter(g=>g.mythic).length,'Platinum / Mythic')}</div><h2>By platform</h2>${bars(plats)}<h2>Progress</h2>${bars(Object.entries(PROGRESS).map(([k,[n,c]])=>[n,o.filter(g=>g.progress===k).length,c]).filter(x=>x[1]))}${top.length?`<h2>Most valuable</h2><div class="rows">${top.map(g=>row(g,true)).join('')}</div>`:''}<h2>Wishlist</h2><div class="tiles">${tile(w.length,'Games')}${tile(money(sum(w,g=>g.value)),'Target cost')}${tile(Math.round(sum(w,hours))+' h','To finish')}</div>`}
 
-function settings(){return `<header><button class="ib" data-go="shelves" aria-label="Back">‹</button></header><h1>Settings</h1><h2>Backup</h2><div class="stack"><button class="act" data-export>Export backup</button><button class="act" data-import>Import backup</button></div><h2>Sync</h2><div class="f"><label>Worker URL<input id="wurl" type="url" autocapitalize="off" autocorrect="off" value="${esc(pref('worker',''))}" placeholder="https://…workers.dev"></label><label>Access key<input id="wkey" type="password" autocomplete="off" value="${esc(pref('key',''))}"></label><button class="act" data-saveworker>${syncOn()?'Save':'Connect'}</button>${syncOn()?'<button class="act" data-syncnow>Sync now</button><button class="act red" data-syncoff>Turn off sync</button>':''}<p class="dim" id="syncstate" role="status" style="text-align:center;margin:0">${esc(syncState||syncedText())}</p></div><h2>Game lookup</h2><div class="stack"><button class="act" data-testigdb>Test IGDB</button><button class="act" data-playtimes>Fill in playtimes</button></div><h2>Library <small>${games.length} games</small></h2><button class="act red" data-wipe>Delete everything</button>`}
+function settings(){return `<header><button class="ib" data-go="shelves" aria-label="Back">‹</button></header><h1>Settings</h1><h2>Backup</h2><div class="stack"><button class="act" data-export>Export backup</button><button class="act" data-import>Import backup</button></div><h2>Sync</h2><div class="f"><label>Worker URL<input id="wurl" type="url" autocapitalize="off" autocorrect="off" value="${esc(pref('worker',''))}" placeholder="https://…workers.dev"></label>${pref('session','')?'<input id="wkey" type="hidden"><button class="act red" data-signout>Sign out</button>':`<button class="act" data-signin>Sign in with passkey</button><label>Access key<input id="wkey" type="password" autocomplete="off" value="${esc(pref('key',''))}"></label><button class="act" data-addpasskey>Add passkey</button>`}${pref('session','')?'':`<button class="act" data-saveworker>${syncOn()?'Save':'Connect with key'}</button>`}${syncOn()?'<button class="act" data-syncnow>Sync now</button>'+(pref('session','')?'':'<button class="act red" data-syncoff>Turn off sync</button>'):''}<p class="dim" id="syncstate" role="status" style="text-align:center;margin:0">${esc(syncState||syncedText())}</p></div><h2>Game lookup</h2><div class="stack"><button class="act" data-testigdb>Test IGDB</button><button class="act" data-playtimes>Fill in playtimes</button></div><h2>Library <small>${games.length} games</small></h2><button class="act red" data-wipe>Delete everything</button>`}
 
 function renderBody(){const[r,n]=route(),b=$('#body');if(!b)return;b.innerHTML=r==='console'?consoleBody(n):r==='buy'?buyBody():shelvesBody();watch(b);paintConsoles()}
 function render(){const[r,n]=route(),app=$('#app');observer.disconnect();
@@ -305,7 +305,7 @@ function newConsole(){const d=sheet('New console',`<form class="f"><label>Name<i
 
 /* ---------- IGDB through your Worker ---------- */
 async function worker(path,body,method){const url=pref('worker','').replace(/\/+$/,'');if(!url)throw new Error('Add your Worker in Settings');let r;try{r=await fetch(url+path,{method:method||(body===undefined?'GET':'POST'),headers:{'X-Auth-Token':pref('key','')},body,cache:'no-store'})}catch{throw new Error("Couldn't reach the Worker")}
- if(!r.ok)throw Object.assign(new Error(r.status===401?'Access key not accepted':r.status===501?'No database connected to the Worker':r.status===429?'Daily or rate limit reached':'Worker error ('+r.status+')'),{status:r.status});return r}
+ if(!r.ok)throw Object.assign(new Error(r.status===401?(pref('session','')?'Signed out. Sign in again':'Access key not accepted'):r.status===501?'No database connected to the Worker':r.status===429?'Daily or rate limit reached':'Worker error ('+r.status+')'),{status:r.status});return r}
 const igdb=async(e,q)=>(await worker('/'+e,q)).json();
 async function fillPlaytimes(){const l=games.filter(g=>g.igdbID>0&&!(Date.now()-(g.webPlaytime?.at||0)<90*864e5));if(!l.length)return toast('Nothing to fill in');let n=0;
  try{for(const g of l){const[x]=await igdb('game_time_to_beats',`fields hastily,normally,completely; where game_id = ${Number(g.igdbID)}; limit 1;`);g.webPlaytime={at:Date.now(),hastily:(x?.hastily||0)/3600,normally:(x?.normally||0)/3600,completely:(x?.completely||0)/3600};await saveGame(g);toast(`Playtimes ${++n} of ${l.length}`);await new Promise(r=>setTimeout(r,300))}}catch(e){toast(e.message)}}
@@ -317,7 +317,7 @@ let syncing=null,syncTimer,syncState='',needsRender=false,again=false;
 function syncSoon(){if(!syncOn())return;clearTimeout(syncTimer);syncTimer=setTimeout(syncNow,2000)}
 function showSync(s){syncState=s;const e=$('#syncstate');if(e)e.textContent=s}
 function syncNow(){if(!syncOn())return Promise.resolve();if(syncing){again=true;return syncing}
- syncing=(async()=>{try{showSync('Syncing…');let rounds=0;do{again=false;await adopt();await pull();await push()}while(again&&++rounds<4);setPref('synced',Date.now());showSync(syncedText())}catch(e){showSync(e.message||'Sync failed')}finally{syncing=null;refresh()}})();return syncing}
+ syncing=(async()=>{try{showSync('Syncing…');let rounds=0;do{again=false;await adopt();await pull();await push()}while(again&&++rounds<4);setPref('synced',Date.now());showSync(syncedText())}catch(e){if(e.status===401&&pref('session','')){setPref('session','');setPref('key','');setPref('sync','');needsRender=false;if(route()[0]==='settings')render()}showSync(e.message||'Sync failed')}finally{syncing=null;refresh()}})();return syncing}
 const syncedText=()=>{const t=+pref('synced',0);return t?'Synced '+new Date(t).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):''};
 // Redraw after changes arrive, but never underneath an open card or while you're typing.
 function refresh(){if(!needsRender||document.querySelector('dialog')||/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)||route()[0]==='settings')return;needsRender=false;const y=scrollY;render();scrollTo(0,y)}
@@ -351,6 +351,26 @@ async function resetSync(){const t=db.transaction('stamps','readwrite'),r=t.obje
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncNow()});
 addEventListener('online',()=>syncNow());
 setInterval(()=>{if(!document.hidden){syncNow();refresh()}},60000);
+
+/* ---------- passkey sign-in ---------- */
+const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const unb64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+const post=async(path,body)=>(await worker(path,JSON.stringify(body||{}))).json();
+async function addPasskey(){const{challenge}=await post('/auth/register-options');
+ const c=await navigator.credentials.create({publicKey:{challenge:unb64(challenge),rp:{name:'GameShelf'},user:{id:new TextEncoder().encode('gameshelf-owner'),name:'GameShelf',displayName:'GameShelf'},pubKeyCredParams:[{type:'public-key',alg:-7}],authenticatorSelection:{residentKey:'required',userVerification:'required'}}});
+ const r=c.response;return(await post('/auth/register',{id:c.id,clientData:b64(r.clientDataJSON),authData:b64(r.getAuthenticatorData()),publicKey:b64(r.getPublicKey())})).token}
+async function passkeySignIn(){const{challenge}=await post('/auth/login-options');
+ const c=await navigator.credentials.get({publicKey:{challenge:unb64(challenge),userVerification:'required'}}),r=c.response;
+ return(await post('/auth/login',{id:c.id,clientData:b64(r.clientDataJSON),authData:b64(r.authenticatorData),signature:b64(r.signature)})).token}
+async function connectSync(url){if(url!==pref('syncUrl','')){await resetSync();setPref('syncUrl',url)}setPref('sync','1');render();await syncNow()}
+// After a passkey sign-in the device keeps a 90-day session instead of the access key.
+async function usePasskey(add){let url=$('#wurl').value.trim().replace(/\/+$/,'');if(url&&!/^https?:\/\//i.test(url))url='https://'+url;if(!url)return toast('Enter the Worker URL');
+ const typed=$('#wkey').value.trim();if(add&&!typed)return toast('Enter the access key');
+ if(!window.PublicKeyCredential)return toast("Passkeys aren't available in this browser");
+ if(syncing)await syncing;setPref('worker',url);if(add)setPref('key',typed);
+ try{const token=await(add?addPasskey():passkeySignIn());setPref('key',token);setPref('session','1');await connectSync(url);toast('Signed in')}
+ catch(e){showSync(e.name==='NotAllowedError'?'Passkey cancelled':e.status===401?(add?'Access key not accepted':'Passkey not accepted'):e.message)}}
+async function signOut(){if(syncing)await syncing;if(pref('session',''))await post('/auth/signout').catch(()=>{});setPref('key','');setPref('session','');setPref('sync','');syncState='';render()}
 
 /* ---------- backup: same JSON format as the iOS app ---------- */
 const keyOf={amiibo:x=>x.id,accessories:x=>[x.kind,x.group,x.setName||'',x.name].join('|').toLowerCase(),accessoryArt:x=>x.kind,amiiboSeriesArt:x=>x.series,cardArt:x=>x.key,series:x=>x.collectionID,seriesEntries:x=>x.collectionID+'|'+x.igdbID};
@@ -392,7 +412,10 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
  else if(d.export!==undefined)exportBackup().catch(()=>toast('Export failed'));
  else if(d.saveworker!==undefined){let url=$('#wurl').value.trim().replace(/\/+$/,'');if(url&&!/^https?:\/\//i.test(url))url='https://'+url;const key=$('#wkey').value.trim();if(!url||!key)return toast('Enter the Worker URL and access key');
   if(syncing)await syncing;setPref('worker',url);setPref('key',key);b.disabled=true;
-  try{await worker('/sync/changes?since=0');if(url!==pref('syncUrl','')){await resetSync();setPref('syncUrl',url)}setPref('sync','1');render();await syncNow()}catch(x){showSync(x.message)}b.disabled=false}
+  try{await worker('/sync/changes?since=0');await connectSync(url)}catch(x){showSync(x.message)}b.disabled=false}
+ else if(d.signin!==undefined){b.disabled=true;await usePasskey(false);b.disabled=false}
+ else if(d.addpasskey!==undefined){b.disabled=true;await usePasskey(true);b.disabled=false}
+ else if(d.signout!==undefined)signOut();
  else if(d.syncnow!==undefined)syncNow();
  else if(d.syncoff!==undefined){setPref('sync','');syncState='';render()}
  else if(d.testigdb!==undefined){try{await igdb('games','fields name; limit 1;');toast('Game lookup works')}catch(x){toast(x.message)}}
