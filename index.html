@@ -100,9 +100,13 @@ input[type=range]{width:100%}
 </style>
 </head>
 <body>
-<main id="app"></main>
+<main id="app"><p id="boot" style="text-align:center;padding:60px 20px">Loading…</p></main>
 <nav id="nav"></nav>
 <div id="toast" role="status"></div>
+<script>
+// Runs on its own, so a fault in the app below still gets reported instead of leaving a blank page.
+addEventListener('error',e=>{const b=document.getElementById('boot');if(b)b.textContent="GameShelf couldn't start · "+(e.message||'unknown error')+(e.lineno?' (line '+e.lineno+')':'')});
+</script>
 <script>
 'use strict';
 /* ---------- constants, matching the iOS app ---------- */
@@ -404,8 +408,9 @@ addEventListener('hashchange',()=>{closeAll();render();scrollTo(0,0)});
 // Safari can fail the first attempt, so try a few times, and always say what actually went wrong.
 async function openWithRetry(){for(let n=1;;n++){try{return await openDB()}catch(e){if(n>=3)throw e;await new Promise(r=>setTimeout(r,400*n))}}}
 async function start(){let step='open';
- try{db=await openWithRetry();step='load';await load();step='show';render()}
- catch(e){console.error(e);$('#app').innerHTML=empty('⚠️',step==='show'?"GameShelf couldn't start":"Storage isn't available",'<button class="primary" onclick="location.reload()">Try again</button>')+`<p class="dim" style="text-align:center;overflow-wrap:anywhere">${esc(step+' · '+(e?.name||'Error')+': '+(e?.message||e))}</p>`;return}
+ const slow=setTimeout(()=>{const b=$('#boot');if(b)b.innerHTML='Still waiting for storage. Close every other GameShelf tab and window, then <button class="primary" onclick="location.reload()">Try again</button>'},6000);
+ try{db=await openWithRetry();step='load';await load();step='show';render();clearTimeout(slow)}
+ catch(e){clearTimeout(slow);console.error(e);$('#app').innerHTML=empty('⚠️',step==='show'?"GameShelf couldn't start":"Storage isn't available",'<button class="primary" onclick="location.reload()">Try again</button>')+`<p class="dim" style="text-align:center;overflow-wrap:anywhere">${esc(step+' · '+(e?.name||'Error')+': '+(e?.message||e))}</p>`;return}
  try{navigator.storage?.persist?.().catch(()=>{})}catch{}
  if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
  syncNow()}
