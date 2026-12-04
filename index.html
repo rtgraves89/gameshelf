@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="GameShelf">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>GameShelf</title>
+<style>
+:root{--bg:#fff;--card:#f2f2f7;--fill:#e5e5ea;--text:#000;--dim:#6c6c70;--line:#d1d1d6;--accent:#007aff;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--fill:#2c2c2e;--text:#fff;--dim:#98989f;--line:#38383a;--accent:#0a84ff}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer;text-align:inherit}
+main{max-width:1200px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 10px) 16px calc(env(safe-area-inset-bottom) + 90px)}
+header{display:flex;align-items:center;gap:8px;min-height:44px}
+header .sp{flex:1}
+h1{font-size:32px;font-weight:800;margin:4px 0 12px;overflow-wrap:anywhere}
+h2{font-size:20px;margin:22px 0 10px;display:flex;gap:8px;align-items:baseline}
+h2 small,.dim{color:var(--dim);font-weight:400;font-size:14px}
+h2 small.r{margin-left:auto}
+.ib{min-width:40px;height:40px;border-radius:20px;background:var(--card);display:inline-flex;align-items:center;justify-content:center;color:var(--accent);font-size:20px;padding:0 10px}
+.search,.f input,.f select,.f textarea,select.pill{width:100%;background:var(--card);border:0;border-radius:10px;padding:10px 12px}
+select.pill{width:auto;font-size:14px;padding:7px 10px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));align-items:start}
+.card{background:var(--card);border-radius:14px;overflow:hidden;display:block;width:100%;min-width:0}
+.art{aspect-ratio:4/3;position:relative;display:flex;align-items:center;justify-content:center;color:#fff;overflow:hidden}
+.art>img.main{width:100%;height:100%;object-fit:contain;background:#fff}
+.art>img.main.logo{padding:24px}
+.art>img.main.logo.light,.light{background:#242424!important}
+.plate{position:absolute;left:10px;bottom:10px;width:96px;height:36px;border-radius:9px;background:#fff;color:#000;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;line-height:1.1;text-align:center;padding:3px 6px;overflow:hidden}
+.plate img{max-width:100%;max-height:100%}
+img.mini{position:absolute;left:10px;bottom:10px;width:56px;height:42px;object-fit:cover;border:2px solid #fff;border-radius:8px}
+.badge{position:absolute;top:8px;right:8px;background:#fff;color:#d60014;border-radius:99px;padding:2px 8px;font-size:11px;font-weight:700}
+.meta{padding:10px 12px;display:flex;flex-direction:column;gap:5px;align-items:flex-start;font-size:13px}
+.meta b{font-size:15px;overflow-wrap:anywhere}
+.cover{width:100%;background:var(--fill);display:flex;align-items:center;justify-content:center;font-size:40px;font-weight:800;position:relative;overflow:hidden}
+.cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.rows{background:var(--card);border-radius:14px;overflow:hidden}
+.row{display:flex;gap:12px;align-items:center;padding:9px 12px;border-bottom:1px solid var(--line);width:100%}
+.row:last-child{border:0}
+.row .thumb{width:56px;flex:none;border-radius:6px;overflow:hidden}
+.row .thumb .cover{font-size:18px}
+.row .thumb.sq{aspect-ratio:1;display:flex;align-items:center;justify-content:center;color:#fff}
+.row .thumb.sq img{width:100%;height:100%;object-fit:contain;background:#fff}
+.grow{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;align-items:flex-start}
+.chip{display:inline-block;border-radius:99px;padding:1px 8px;font-size:11px;font-weight:600;color:var(--c,var(--dim));background:color-mix(in srgb,var(--c,#888) 18%,transparent)}
+.chips{display:flex;gap:4px;flex-wrap:wrap}
+.stars{color:#ff9500;font-size:12px}
+.got{background:#1a8038;color:#fff;border-radius:8px;padding:6px 10px;font-size:13px;font-weight:700;flex:none}
+.tabs{display:flex;margin-bottom:6px}
+.tabs button{flex:1;text-align:center;padding:8px 2px;color:var(--dim);border-bottom:2.5px solid transparent}
+.tabs button.on{color:var(--text);font-weight:700;border-color:var(--accent)}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav a{flex:1;text-align:center;padding:8px 0;font-size:11px;color:var(--dim);text-decoration:none}
+nav a span{display:block;font-size:20px}
+nav a.on{color:var(--accent)}
+.empty{text-align:center;color:var(--dim);padding:60px 20px}
+.empty .big{font-size:44px}
+.primary{display:inline-block;background:var(--accent);color:#fff;border-radius:12px;padding:11px 18px;font-weight:600;text-align:center;margin-top:12px}
+dialog{border:0;padding:0;background:var(--bg);color:var(--text);width:min(560px,100%);max-width:100%;max-height:94dvh;border-radius:18px 18px 0 0;margin:auto auto 0;overflow:auto;overscroll-behavior:contain}
+@media(min-width:700px){dialog{margin:auto;border-radius:18px}}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+.dh{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;gap:8px;padding:12px 16px;background:var(--bg)}
+.dh b{align-self:center}
+.db{padding:0 16px calc(env(safe-area-inset-bottom) + 20px)}
+.hero{display:flex;gap:14px}
+.hero .cw{width:130px;flex:none;border-radius:10px;overflow:hidden;align-self:flex-start}
+.hero h3{margin:0 0 6px;font-size:22px;overflow-wrap:anywhere}
+.banner{width:100%;height:110px;object-fit:cover;border-radius:12px;margin-bottom:12px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px;margin-top:14px}
+.tile{background:var(--card);border-radius:14px;padding:12px}
+.tile b{display:block;font-size:20px;overflow-wrap:anywhere}
+.tile span{font-size:12px;color:var(--dim)}
+.f{display:flex;flex-direction:column;gap:10px}
+.f label{display:grid;grid-template-columns:105px minmax(0,1fr);gap:10px;align-items:center;font-size:14px}
+.f textarea{min-height:90px}
+.f input[type=checkbox]{width:22px;height:22px;justify-self:start}
+.act{display:block;width:100%;background:var(--card);border-radius:12px;padding:13px;text-align:center;color:var(--accent)}
+.act.red{color:#ff3b30}
+.stack{display:flex;flex-direction:column;gap:10px}
+.meter{height:8px;border-radius:4px;background:var(--fill);overflow:hidden;width:100%}
+.meter i{display:block;height:100%}
+.stat{padding:7px 0}.stat div:first-child{display:flex;justify-content:space-between;font-size:14px;margin-bottom:4px}
+.cols{display:grid;gap:12px;grid-template-columns:1fr}
+@media(min-width:700px){.cols.wide{grid-template-columns:repeat(3,1fr);align-items:start}}
+.crop{position:relative;margin:0 auto;overflow:hidden;touch-action:none;background:#000;border-radius:8px}
+.crop img{position:absolute;max-width:none;user-select:none;-webkit-user-drag:none;pointer-events:none}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 80px);background:#333;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:9;max-width:90%}
+#toast:empty{display:none}
+input[type=range]{width:100%}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<nav id="nav"></nav>
+<div id="toast" role="status"></div>
+<script>
+'use strict';
+/* ---------- constants, matching the iOS app ---------- */
+const BRANDS={Nintendo:'#e60012',PlayStation:'#0070d1',Xbox:'#107c10',Sega:'#008acf',Other:'#8e8e93'};
+const PLATFORMS={Nintendo:['NES','Famicom','Famicom Disk System','SNES','Virtual Boy','N64','GameCube','Wii','Wii U','Switch','Switch 2','Game & Watch','Game Boy','Game Boy Color','Game Boy Advance','DS','3DS'],
+PlayStation:['PS1','PS2','PS3','PS4','PS5','PSP','PS Vita','PlayStation VR','PlayStation VR2'],Xbox:['Xbox','Xbox 360','Xbox One','Xbox Series X|S'],
+Sega:['SG-1000','Master System','Mega Drive / Genesis','Sega CD / Mega-CD','32X','Saturn','Dreamcast','Game Gear'],
+Other:['Neo Geo','PC Engine / TurboGrafx-16','3DO','Atari','Atari Jaguar','Atari Lynx','PC','Meta Quest','Valve Index','Steam','Other']};
+const STATUS={owned:'Owned',wishlist:'Wishlist',sold:'Sold'};
+const PROGRESS={backlog:['Backlog','#8e8e93'],playing:['Playing','#007aff'],beaten:['Beaten','#34c759'],completed:['100% Completed','#ff9500'],abandoned:['Dropped','#ff3b30']};
+const PRIORITY={mustHave:['Must have','#d60014'],want:['Want','#0a5ed1'],someday:['Someday','#8e8e93']};
+const CONDITIONS=['Loose','CIB','Sealed','Digital','N/A'],REGIONS=['PAL','NTSC-U','NTSC-J','Other'];
+const SHAPES={auto:['Original',0],box:['Box',3/4],dvd:['DVD',5/7],square:['Square',1],landscape:['Wide',4/3]};
+const EXTRA=['amiibo','accessories','accessoryArt','amiiboSeriesArt','cardArt','series','seriesEntries','settings'];
+
+/* ---------- helpers ---------- */
+const $=(s,r=document)=>r.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeImg=u=>typeof u==='string'&&/^data:image\//i.test(u)?u:'';
+const money=v=>new Intl.NumberFormat('en-GB',{style:'currency',currency:'GBP'}).format(v||0);
+const num=v=>{let t=String(v??'').trim();t=t.includes(',')&&t.includes('.')?t.replace(/,/g,''):t.replace(',','.');const n=Number(t);return n>0&&isFinite(n)?n:0};
+const uid=()=>(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)).toUpperCase();
+const byTitle=(a,b)=>a.title.localeCompare(b.title,undefined,{sensitivity:'base'});
+const sum=(l,f)=>l.reduce((n,x)=>n+(f(x)||0),0);
+let toastTimer;
+function toast(m){$('#toast').textContent=m;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').textContent='',4000)}
+const pref=(k,d)=>{try{return localStorage.getItem('gs.'+k)??d}catch{return d}};
+const setPref=(k,v)=>{try{localStorage.setItem('gs.'+k,v)}catch{}};
+
+/* ---------- storage ---------- */
+let db,games=[],customs=[],artFlags={};
+const done=t=>new Promise((ok,no)=>{t.oncomplete=()=>ok();t.onerror=t.onabort=()=>no(t.error)});
+const req=r=>new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+function openDB(){const r=indexedDB.open('gameshelf-web',1);r.onupgradeneeded=()=>{r.result.createObjectStore('games',{keyPath:'id'});r.result.createObjectStore('images');r.result.createObjectStore('meta')};return req(r)}
+const get=(s,k)=>req(db.transaction(s).objectStore(s).get(k));
+async function put(s,v,k){const t=db.transaction(s,'readwrite');k===undefined?t.objectStore(s).put(v):t.objectStore(s).put(v,k);await done(t)}
+async function del(s,k){const t=db.transaction(s,'readwrite');t.objectStore(s).delete(k);await done(t)}
+const imgCache=new Map();
+async function image(k){if(!imgCache.has(k))imgCache.set(k,safeImg(await get('images',k)));return imgCache.get(k)}
+async function setImage(k,v){v?await put('images',v,k):await del('images',k);imgCache.delete(k)}
+async function load(){games=await req(db.transaction('games').objectStore('games').getAll());games.forEach(normalise);customs=await get('meta','customs')||[];artFlags=await get('meta','art')||{}}
+function normalise(g){g.title=String(g.title||'');g.platform=String(g.platform||'').trim()||'Other';if(!STATUS[g.status])g.status='owned';if(!PROGRESS[g.progress])g.progress='backlog';if(!PRIORITY[g.priority])g.priority='want';if(!SHAPES[g.coverShape])g.coverShape='auto';g.paid=Math.max(0,+g.paid||0);g.value=Math.max(0,+g.value||0);g.rating=Math.min(5,Math.max(0,Math.round(+g.rating||0)));return g}
+const saveGame=g=>put('games',g);
+
+/* ---------- consoles ---------- */
+function brandOf(n){for(const[b,l]of Object.entries(PLATFORMS))if(l.includes(n))return b;const c=customs.find(c=>c.name===n);return c&&BRANDS[c.brand]?c.brand:'Other'}
+function allConsoles(){const names=Object.values(PLATFORMS).flat();for(const n of [...customs.map(c=>c.name),...games.map(g=>g.platform)])if(!names.includes(n))names.push(n);return names}
+
+/* ---------- pictures ---------- */
+const loadImg=src=>new Promise((ok,no)=>{const i=new Image;i.onload=()=>ok(i);i.onerror=no;i.src=src});
+const fileURL=f=>new Promise((ok,no)=>{const r=new FileReader;r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(f)});
+async function shrink(src,max,type='image/jpeg'){const i=await loadImg(src),s=Math.min(1,max/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(i.width*s));c.height=Math.max(1,Math.round(i.height*s));c.getContext('2d').drawImage(i,0,0,c.width,c.height);return c.toDataURL(type,.82)}
+async function isLight(src){try{const i=await loadImg(src),c=document.createElement('canvas'),n=32;c.width=c.height=n;const x=c.getContext('2d');x.drawImage(i,0,0,n,n);const d=x.getImageData(0,0,n,n).data;let clear=0,lum=0,w=0;for(let p=0;p<d.length;p+=4){const a=d[p+3]/255;if(a<.1){clear++;continue}lum+=(.299*d[p]+.587*d[p+1]+.114*d[p+2])/255*a;w+=a}return clear*100>=n*n*15&&w>0&&lum/w>.72}catch{return false}}
+const observer=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){observer.unobserve(e.target);hydrate(e.target)}}),{rootMargin:'400px'});
+async function hydrate(el){const u=await image(el.dataset.cover);if(!u)return;const i=new Image;i.alt='';i.onload=()=>{if(el.dataset.auto&&i.naturalHeight)el.style.aspectRatio=Math.min(1.8,Math.max(.55,i.naturalWidth/i.naturalHeight))};i.src=u;el.replaceChildren(i)}
+const watch=root=>root.querySelectorAll('[data-cover]').forEach(e=>observer.observe(e));
+function coverHTML(g){const r=SHAPES[g.coverShape][1];return `<div class="cover" data-cover="cover:${esc(g.id)}" ${r?'':'data-auto="1"'} style="aspect-ratio:${r||.75};color:${BRANDS[brandOf(g.platform)]}">${esc((g.title.match(/[\p{L}\p{N}]/u)||['?'])[0].toUpperCase())}</div>`}
+
+/* ---------- game pieces ---------- */
+const chip=(t,c)=>`<span class="chip"${c?` style="--c:${c}"`:''}>${esc(t)}</span>`;
+function chips(g){let h=g.status==='sold'?chip('Sold'):g.status==='owned'?chip(...PROGRESS[g.progress]):chip(...PRIORITY[g.priority]);if(g.condition&&g.condition!=='N/A')h+=chip(g.condition);return `<span class="chips">${h}</span>`}
+const sub=(g,c)=>[c?g.platform:'',g.year||''].filter(Boolean).join(' · ');
+const price=g=>[g.paid?'Paid '+money(g.paid):'',g.value?(g.status==='wishlist'?'Target ':'Worth ')+money(g.value):''].filter(Boolean).join(' · ');
+const stars=g=>g.rating?`<span class="stars">${'★'.repeat(g.rating)}</span>`:'';
+function card(g){return `<button class="card" data-game="${esc(g.id)}">${coverHTML(g)}<div style="height:4px;background:${BRANDS[brandOf(g.platform)]}"></div><div class="meta"><b>${esc(g.title)}</b><span class="dim">${esc(sub(g,true))}</span>${chips(g)}${stars(g)}<span class="dim">${esc(price(g))}</span></div></button>`}
+function row(g,showConsole){return `<div class="row"><button class="row-open grow" style="flex-direction:row;gap:12px;align-items:center" data-game="${esc(g.id)}"><div class="thumb">${coverHTML(g)}</div><span class="grow"><b>${esc(g.title)}</b><span class="dim">${esc(sub(g,showConsole))}</span>${chips(g)}${stars(g)}</span></button>${g.status==='wishlist'?`<button class="got" data-got="${esc(g.id)}">Got it</button>`:''}</div>`}
+const collection=(l,layout,showConsole)=>layout==='list'?`<div class="rows">${l.map(g=>row(g,showConsole)).join('')}</div>`:`<div class="grid">${l.map(card).join('')}</div>`;
+const empty=(icon,title,button)=>`<div class="empty"><div class="big">${icon}</div><h2 style="justify-content:center">${esc(title)}</h2>${button||''}</div>`;
+
+/* ---------- screens ---------- */
+const view={search:'',page:'owned',sort:pref('sort','title'),progress:'',wishSort:'title',filter:'',empty:false};
+const route=()=>{const[,a,b]=location.hash.split('/');let n='';try{n=decodeURIComponent(b||'')}catch{}return[a||'shelves',n]};
+const options=(o,v)=>o.map(([k,l])=>`<option value="${esc(k)}"${k===v?' selected':''}>${esc(l)}</option>`).join('');
+const select=(key,o,label)=>`<select class="pill" data-view="${key}" aria-label="${label}">${options(o,view[key])}</select>`;
+const searchBox=p=>`<input class="search" id="search" type="search" placeholder="${esc(p)}" value="${esc(view.search)}" autocomplete="off">`;
+const matches=(g,q)=>!q||[g.title,g.platform,g.notes,g.barcode].join(' ').toLowerCase().includes(q);
+const layoutButton=k=>`<button class="ib" data-layout="${k}" aria-label="Cards or list">${pref(k,'cards')==='cards'?'☰':'▦'}</button>`;
+
+function shelves(){return `<header><button class="ib" data-go="settings" aria-label="Settings">⚙︎</button><span class="sp"></span><button class="ib" data-newconsole>＋ Console</button>${layoutButton('consoleLayout')}<button class="ib" data-add="" aria-label="Add game">＋</button></header><h1>GameShelf</h1>${searchBox('Search all games')}<div id="body"></div>`}
+function shelvesBody(){const q=view.search.trim().toLowerCase();
+ if(q){const l=games.filter(g=>matches(g,q)).sort(byTitle);return l.length?'<br>'+collection(l,'list',true):empty('🔍','No results')}
+ const layout=pref('consoleLayout','cards');
+ const rows=allConsoles().map(n=>{const l=games.filter(g=>g.platform===n),w=l.filter(g=>g.status==='wishlist');return{n,total:l.length,owned:l.filter(g=>g.status==='owned').length,wish:w.length,must:w.filter(g=>g.priority==='mustHave').length}}).filter(r=>view.empty||r.total||customs.some(c=>c.name===r.n));
+ const toggle=`<div class="bar" style="justify-content:center;margin-top:20px"><button class="ib" data-empty style="font-size:14px">${view.empty?'Hide':'Show'} empty consoles</button></div>`;
+ if(!rows.length)return empty('🎮','No games yet','<button class="primary" data-import>Import backup</button><br><button class="primary" data-add="">Add a game</button>')+toggle;
+ return Object.keys(BRANDS).map(b=>{const l=rows.filter(r=>brandOf(r.n)===b);if(!l.length)return'';const inner=l.map(r=>{const count=`${r.owned} owned · ${r.wish} wishlist`,go=`data-go="console/${esc(encodeURIComponent(r.n))}"`;
+  if(layout==='list')return `<button class="row" ${go}><div class="thumb sq" data-thumb="${esc(r.n)}" style="background:${BRANDS[b]}">🎮</div><span class="grow"><b>${esc(r.n)}</b><span class="dim">${count}</span></span>${r.must?chip(r.must+' must-have','#d60014'):''}</button>`;
+  return `<button class="card" ${go}><div class="art" data-art="${esc(r.n)}" style="background:linear-gradient(${BRANDS[b]},color-mix(in srgb,${BRANDS[b]} 65%,#000))"><span style="font-size:44px;opacity:.5">🎮</span><span class="plate" style="background:none;color:#fff">${esc(r.n)}</span>${r.must?`<span class="badge">${r.must} must-have</span>`:''}</div><div class="meta"><b style="font-size:13px">${count}</b></div></button>`}).join('');
+  return `<h2>${b}</h2><div class="${layout==='list'?'rows':'grid'}">${inner}</div>`}).join('')+toggle}
+async function paintConsoles(){for(const el of document.querySelectorAll('[data-art],[data-thumb]')){const n=el.dataset.art??el.dataset.thumb,photo=await image('cphoto:'+n),logo=await image('clogo:'+n);if(!photo&&!logo)continue;
+ const light=logo?await isLight(logo):false,logoMain=logo&&(artFlags[n]?.logoIsMain||(!photo&&el.dataset.thumb!==undefined)),main=logoMain?logo:photo;
+ if(el.dataset.thumb!==undefined){el.innerHTML=`<img src="${esc(main)}" alt=""${logoMain&&light?' class="light"':''}>`;continue}
+ const badge=$('.badge',el)?.outerHTML||'';el.style.background=main?'#fff':el.style.background;
+ let h=main?`<img class="main${logoMain?' logo':''}${logoMain&&light?' light':''}" src="${esc(main)}" alt="${esc(n)}">`:'';
+ if(logoMain&&photo)h+=`<img class="mini" src="${esc(photo)}" alt="">`;else if(!logoMain&&logo)h+=`<span class="plate${light?' light':''}" style="border:1px solid #0002"><img src="${esc(logo)}" alt="${esc(n)}"></span>`;else if(!logoMain)h+=`<span class="plate">${esc(n)}</span>`;
+ el.innerHTML=h+badge}}
+
+function consoleScreen(n){return `<header><button class="ib" data-go="shelves" aria-label="Back">‹</button><span class="sp"></span><button class="ib" data-art-edit="${esc(n)}" aria-label="Console pictures">🖼</button>${layoutButton('gameLayout')}<button class="ib" data-add="${esc(n)}" aria-label="Add game">＋</button></header><h1>${esc(n)}</h1>${searchBox('Search '+n)}<div class="tabs" style="margin-top:8px">${[['owned','Owned'],['mustHave','Must have'],['want','Want']].map(([k,l])=>`<button data-page="${k}" class="${view.page===k?'on':''}">${l}</button>`).join('')}</div><div class="bar">${view.page==='owned'?select('sort',[['title','Title A–Z'],['newest','Newest first'],['value','Value'],['rating','Rating']],'Sort')+select('progress',[['','Any progress'],...Object.entries(PROGRESS).map(([k,v])=>[k,v[0]])],'Progress'):select('wishSort',WISHSORT,'Sort')}</div><div id="body"></div>`}
+const WISHSORT=[['title','Title A–Z'],['short','Shortest first'],['long','Longest first']];
+const hours=g=>g.webPlaytime?.normally||0;
+const wishSort=l=>l.sort((a,b)=>view.wishSort==='title'?byTitle(a,b):!!hours(b)-!!hours(a)||(view.wishSort==='short'?hours(a)-hours(b):hours(b)-hours(a))||byTitle(a,b));
+function consoleBody(n){const all=games.filter(g=>g.platform===n),m=all.filter(g=>matches(g,view.search.trim().toLowerCase())),layout=pref('gameLayout','cards');
+ if(!all.length)return empty('🎮',`No ${n} games yet`,`<button class="primary" data-add="${esc(n)}">Add a game</button>`)+(customs.some(c=>c.name===n)?`<button class="act red" data-delconsole="${esc(n)}">Delete console</button>`:'');
+ if(view.page==='owned'){let l=m.filter(g=>g.status==='owned'&&(!view.progress||g.progress===view.progress));l.sort((a,b)=>view.sort==='newest'?(b.added||0)-(a.added||0):view.sort==='value'?b.value-a.value:view.sort==='rating'?b.rating-a.rating:byTitle(a,b));
+  const total=sum(l,g=>g.value),sold=m.filter(g=>g.status==='sold').sort(byTitle);
+  return `<h2>Owned <small>${l.length}</small><small class="r">${total?money(total):''}</small></h2>${collection(l,layout)}${sold.length?`<details><summary><h2 style="display:inline-flex">Sold <small>${sold.length}</small></h2></summary>${collection(sold,'list')}</details>`:''}`}
+ const tiers=view.page==='mustHave'?['mustHave']:['want','someday'];
+ const h=tiers.map(t=>{const l=wishSort(m.filter(g=>g.status==='wishlist'&&g.priority===t));return l.length?`<h2>${PRIORITY[t][0]} <small>${l.length}</small></h2>${collection(l,layout)}`:''}).join('');return h||empty('♡','Nothing here yet')}
+
+function buy(){return `<header><span class="sp"></span><button class="ib" data-add="" data-wish aria-label="Add to wishlist">＋</button></header><h1>Buy List</h1>${searchBox('Search wishlist')}<div class="bar">${select('filter',[['','All'],...Object.entries(PRIORITY).map(([k,v])=>[k,v[0]])],'Priority')}${select('wishSort',WISHSORT,'Sort')}</div><div id="body"></div>`}
+function buyBody(){const l=games.filter(g=>g.status==='wishlist'&&(!view.filter||g.priority===view.filter)&&matches(g,view.search.trim().toLowerCase()));
+ if(!l.length)return empty('🛒','Nothing to buy');
+ const tiers=Object.keys(PRIORITY).filter(t=>!view.filter||t===view.filter);
+ return `<div class="cols${tiers.length>1?' wide':''}">${tiers.map(t=>{const x=l.filter(g=>g.priority===t);if(!x.length)return'<div></div>';const h=sum(x,hours);
+  return `<section><h2 style="color:${PRIORITY[t][1]}">${PRIORITY[t][0]} <small>${x.length}${h?' · '+Math.round(h)+' h':''}</small></h2>${[...new Set(x.map(g=>g.platform))].sort().map(p=>`<p class="dim" style="margin:10px 4px 5px"><b>${esc(p)}</b></p><div class="rows">${wishSort(x.filter(g=>g.platform===p)).map(g=>row(g)).join('')}</div>`).join('')}</section>`}).join('')}</div><p class="dim" style="text-align:center">${l.length} ${l.length===1?'game':'games'}${sum(l,g=>g.value)?' · '+money(sum(l,g=>g.value))+' target':''}</p>`}
+
+function stats(){const o=games.filter(g=>g.status==='owned'),w=games.filter(g=>g.status==='wishlist'),fin=o.filter(g=>g.progress==='beaten'||g.progress==='completed').length,paid=sum(o,g=>g.paid),value=sum(o,g=>g.value);
+ const tile=(v,l)=>`<div class="tile"><b>${esc(v)}</b><span>${esc(l)}</span></div>`;
+ const bars=l=>{const max=Math.max(1,...l.map(x=>x[1]));return l.length?l.map(([n,c,col])=>`<div class="stat"><div><span>${esc(n)}</span><span>${c}</span></div><div class="meter"><i style="width:${c/max*100}%;background:${col}"></i></div></div>`).join(''):'<p class="dim">Nothing yet</p>'};
+ const plats=[...new Set(o.map(g=>g.platform))].map(p=>[p,o.filter(g=>g.platform===p).length,BRANDS[brandOf(p)]]).sort((a,b)=>b[1]-a[1]).slice(0,12);
+ const top=o.filter(g=>g.value).sort((a,b)=>b.value-a.value).slice(0,5);
+ return `<h1>Stats</h1><div class="tiles">${tile(o.length,'Games owned')}${tile((o.length?Math.round(fin/o.length*100):0)+'%',`Beaten (${fin})`)}${tile(money(paid),'Total paid')}${tile(money(value),`Current value (${value>=paid?'+':'−'}${money(Math.abs(value-paid))})`)}${tile(Math.round(sum(o,g=>g.hours))+' h','Hours played')}${tile(o.filter(g=>g.platinum).length+' / '+o.filter(g=>g.mythic).length,'Platinum / Mythic')}</div><h2>By platform</h2>${bars(plats)}<h2>Progress</h2>${bars(Object.entries(PROGRESS).map(([k,[n,c]])=>[n,o.filter(g=>g.progress===k).length,c]).filter(x=>x[1]))}${top.length?`<h2>Most valuable</h2><div class="rows">${top.map(g=>row(g,true)).join('')}</div>`:''}<h2>Wishlist</h2><div class="tiles">${tile(w.length,'Games')}${tile(money(sum(w,g=>g.value)),'Target cost')}${tile(Math.round(sum(w,hours))+' h','To finish')}</div>`}
+
+function settings(){return `<header><button class="ib" data-go="shelves" aria-label="Back">‹</button></header><h1>Settings</h1><h2>Backup</h2><div class="stack"><button class="act" data-export>Export backup</button><button class="act" data-import>Import backup</button></div><h2>Game lookup</h2><div class="f"><label>Worker URL<input id="wurl" type="url" autocapitalize="off" autocorrect="off" value="${esc(pref('worker',''))}" placeholder="https://…workers.dev"></label><label>Access key<input id="wkey" type="password" autocomplete="off" value="${esc(pref('key',''))}"></label><button class="act" data-saveworker>Save and test</button><button class="act" data-playtimes>Fill in playtimes</button></div><h2>Library <small>${games.length} games</small></h2><button class="act red" data-wipe>Delete everything</button>`}
+
+function renderBody(){const[r,n]=route(),b=$('#body');if(!b)return;b.innerHTML=r==='console'?consoleBody(n):r==='buy'?buyBody():shelvesBody();watch(b);paintConsoles()}
+function render(){const[r,n]=route(),app=$('#app');observer.disconnect();
+ app.innerHTML=r==='console'?consoleScreen(n):r==='buy'?buy():r==='stats'?stats():r==='settings'?settings():shelves();
+ $('#nav').innerHTML=[['shelves','▦','Shelves'],['buy','🛒','Buy List'],['stats','📊','Stats']].map(([k,i,l])=>`<a href="#/${k}" class="${r===k||(k==='shelves'&&(r==='console'||r==='settings'))?'on':''}"><span>${i}</span>${l}</a>`).join('');
+ renderBody();watch(app)}
+
+/* ---------- sheets ---------- */
+function sheet(title,body,right=''){const d=document.createElement('dialog');d.innerHTML=`<div class="dh"><button class="ib" data-close aria-label="Close">✕</button><b>${esc(title)}</b><span>${right||'<span style="display:inline-block;width:40px"></span>'}</span></div><div class="db">${body}</div>`;document.body.append(d);d.addEventListener('close',()=>d.remove());d.addEventListener('click',e=>{if(e.target.closest('[data-close]'))d.close()});d.showModal();watch(d);return d}
+const closeAll=()=>document.querySelectorAll('dialog').forEach(d=>d.close());
+
+async function openGame(id){const g=games.find(g=>g.id===id);if(!g)return;const t=g.webPlaytime;
+ const tile=(v,l)=>v?`<div class="tile"><b>${esc(v)}</b><span>${l}</span></div>`:'';
+ const banner=await image('banner:'+g.id);
+ const d=sheet('',`${banner?`<img class="banner" src="${esc(banner)}" alt="">`:''}<div class="hero"><div class="cw">${coverHTML(g)}</div><div><h3>${esc(g.title)}</h3><p class="dim">${esc([g.platform,g.year,g.region!=='Other'?g.region:''].filter(Boolean).join(' · '))}</p>${chips(g)}<br>${stars(g)}</div></div>
+ <div class="tiles">${tile(g.paid&&money(g.paid),'Paid')}${tile(g.value&&money(g.value),g.status==='wishlist'?'Target':'Worth')}${tile(g.hours&&g.hours+' h','Played')}${tile(g.date,'Acquired')}${tile(g.platinum&&'🏆','Platinum')}${tile(g.mythic&&'💎','Mythic')}${t?.normally?tile(Math.round(t.normally)+' h','Main')+tile(t.hastily&&Math.round(t.hastily)+' h','Rushed')+tile(t.completely&&Math.round(t.completely)+' h','Extras'):''}</div>
+ ${g.summary?`<h2>About</h2><p>${esc(g.summary)}</p>`:''}${g.notes?`<h2>Notes</h2><p style="white-space:pre-wrap">${esc(g.notes)}</p>`:''}
+ ${g.status==='wishlist'?`<button class="primary" style="width:100%" data-got="${esc(g.id)}">Got it</button>`:''}`,`<button class="ib" data-edit aria-label="Edit">✎</button>`);
+ $('[data-edit]',d).onclick=()=>{d.close();editGame(g)}}
+
+async function editGame(existing,seed={}){const g=existing?{...existing}:normalise({id:uid(),title:'',platform:seed.platform||'SNES',status:seed.status||'owned',condition:'N/A',region:'PAL',added:Date.now()});
+ let cover=existing?await image('cover:'+g.id):'',coverChanged=false;
+ const sel=(n,l,o)=>`<label>${l}<select name="${n}">${options(o,String(g[n]??''))}</select></label>`;
+ const inp=(n,l,type='text',mode='')=>`<label>${l}<input name="${n}" type="${type}"${mode?` inputmode="${mode}"`:''} value="${esc(g[n]||'')}"></label>`;
+ const consoles=allConsoles();
+ const d=sheet(existing?'Edit game':'New game',`<form class="f" novalidate>${inp('title','Title')}<button type="button" class="act" data-lookup>🔍 Find on IGDB</button><div data-results class="rows"></div>${sel('platform','Console',consoles.map(c=>[c,c]))}${sel('status','Status',Object.entries(STATUS))}${sel('priority','Priority',Object.entries(PRIORITY).map(([k,v])=>[k,v[0]]))}${sel('progress','Progress',Object.entries(PROGRESS).map(([k,v])=>[k,v[0]]))}${sel('condition','Condition',CONDITIONS.map(c=>[c,c]))}${sel('region','Region',REGIONS.map(c=>[c,c]))}${inp('year','Year','text','numeric')}${inp('date','Acquired','date')}${inp('paid','Paid £','text','decimal')}${inp('value','Value £','text','decimal')}${inp('hours','Hours played','text','decimal')}${sel('rating','Rating',[['0','–'],...[1,2,3,4,5].map(n=>[String(n),'★'.repeat(n)])])}<label data-for="platinum">Platinum<input type="checkbox" name="platinum"${g.platinum?' checked':''}></label><label data-for="mythic">Mythic<input type="checkbox" name="mythic"${g.mythic?' checked':''}></label><label>Digital copy<input type="checkbox" name="digital"${g.digital?' checked':''}></label>${sel('coverShape','Box shape',Object.entries(SHAPES).map(([k,v])=>[k,v[0]]))}<div data-preview style="width:110px;margin:auto"></div><label class="act" style="display:block">Choose cover<input type="file" accept="image/*" data-file hidden></label><button type="button" class="act" data-crop>Crop cover</button>${inp('barcode','Barcode','text','numeric')}<label>Notes<textarea name="notes">${esc(g.notes||'')}</textarea></label>${existing?'<button type="button" class="act red" data-delete>Delete game</button>':''}</form>`,'<button class="ib" data-save>Save</button>');
+ const f=$('form',d),el=f.elements;
+ const preview=()=>{$('[data-preview]',d).innerHTML=cover?`<img src="${esc(cover)}" alt="Cover" style="width:100%;border-radius:8px;${SHAPES[el.coverShape.value][1]?`aspect-ratio:${SHAPES[el.coverShape.value][1]};object-fit:cover`:''}">`:'';$('[data-crop]',d).hidden=!cover};
+ const sync=()=>{const w=el.status.value==='wishlist';el.priority.closest('label').hidden=!w;el.progress.closest('label').hidden=w;$('[data-for=platinum]',d).hidden=!['PS4','PS5'].includes(el.platform.value);$('[data-for=mythic]',d).hidden=!['Xbox One','Xbox Series X|S'].includes(el.platform.value);preview()};
+ f.onchange=sync;f.onsubmit=e=>e.preventDefault();sync();
+ const crop=()=>cropper(cover,SHAPES[el.coverShape.value][1],u=>{cover=u;coverChanged=true;preview()});
+ $('[data-crop]',d).onclick=crop;
+ $('[data-file]',d).onchange=async e=>{const file=e.target.files[0];if(!file)return;try{cover=await shrink(await fileURL(file),1200);coverChanged=true;preview();crop()}catch{toast("Couldn't read that picture")}};
+ $('[data-lookup]',d).onclick=async()=>{const q=el.title.value.trim(),box=$('[data-results]',d);if(!q)return toast('Type a title first');box.innerHTML='<div class="row dim">Searching…</div>';
+  try{const found=await igdb('games',`search "${q.replace(/\\/g,'\\\\').replace(/"/g,'\\"')}"; fields name,summary,first_release_date,cover.image_id,platforms.name,collections.id,collections.name; limit 12;`);
+   box.innerHTML=found.length?'':'<div class="row dim">No results</div>';
+   for(const x of found){const b=document.createElement('button');b.type='button';b.className='row';const y=x.first_release_date?new Date(x.first_release_date*1000).getUTCFullYear():'';b.innerHTML=`<span class="grow"><b>${esc(x.name)}</b><span class="dim">${esc([y,(x.platforms||[]).map(p=>p.name).slice(0,4).join(', ')].filter(Boolean).join(' · '))}</span></span>`;
+    b.onclick=async()=>{box.innerHTML='';el.title.value=x.name;el.year.value=y;g.igdbID=x.id;g.summary=x.summary||undefined;const s=x.collections?.[0];g.seriesID=s?.id;g.seriesName=s?.name;delete g.webPlaytime;
+     if(x.cover?.image_id)try{cover=await shrink(await fileURL(await(await worker('/image/'+encodeURIComponent(x.cover.image_id))).blob()),900);coverChanged=true;preview()}catch{toast("Couldn't download the cover")}};
+    box.append(b)}}catch(e){box.innerHTML='';toast(e.message)}};
+ $('[data-delete]',d)?.addEventListener('click',async()=>{if(!confirm(`Delete ${existing.title}?`))return;await del('games',g.id);await setImage('cover:'+g.id);await setImage('banner:'+g.id);games=games.filter(x=>x.id!==g.id);d.close();render()});
+ $('[data-save]',d).onclick=async()=>{const title=el.title.value.trim();if(!title){el.title.focus();return toast('Add a title')}
+  for(const k of ['platform','status','priority','progress','condition','region','coverShape','notes','date','barcode'])g[k]=el[k].value;
+  g.title=title;g.paid=num(el.paid.value);g.value=num(el.value.value);g.rating=+el.rating.value;g.hours=num(el.hours.value)||undefined;const y=parseInt(el.year.value,10);g.year=y>=1900&&y<=2100?y:undefined;g.date=g.date||undefined;
+  g.platinum=!$('[data-for=platinum]',d).hidden&&el.platinum.checked||undefined;g.mythic=!$('[data-for=mythic]',d).hidden&&el.mythic.checked||undefined;g.digital=el.digital.checked||undefined;
+  try{if(coverChanged)await setImage('cover:'+g.id,cover);await saveGame(g)}catch{return toast("Couldn't save. Storage may be full.")}
+  const i=games.findIndex(x=>x.id===g.id);i<0?games.push(g):games[i]=g;d.close();render()}}
+
+function cropper(src,ratio,onDone){loadImg(src).then(img=>{const r=ratio||img.width/img.height,W=Math.min(300,innerWidth-48,360*r),H=W/r;
+ const d=sheet('Crop',`<div class="crop" style="width:${W}px;height:${H}px"><img src="${esc(src)}" alt=""></div><input type="range" min="1" max="4" step="0.01" value="1" aria-label="Zoom" style="margin-top:16px">`,'<button class="ib" data-use>Use</button>');
+ const box=$('.crop',d),el=$('img',box),range=$('input',d),base=Math.max(W/img.width,H/img.height);let z=1,x=(W-img.width*base)/2,y=(H-img.height*base)/2;
+ const draw=()=>{const w=img.width*base*z,h=img.height*base*z;x=Math.min(0,Math.max(W-w,x));y=Math.min(0,Math.max(H-h,y));Object.assign(el.style,{width:w+'px',height:h+'px',left:x+'px',top:y+'px'})};
+ const zoom=n=>{n=Math.min(4,Math.max(1,n));x=W/2-(W/2-x)*n/z;y=H/2-(H/2-y)*n/z;z=n;range.value=n;draw()};
+ const pts=new Map();box.onpointerdown=e=>{box.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY])};box.onpointerup=box.onpointercancel=e=>pts.delete(e.pointerId);
+ box.onpointermove=e=>{const p=pts.get(e.pointerId);if(!p)return;if(pts.size===2){const o=[...pts].find(([k])=>k!==e.pointerId)[1],a=Math.hypot(p[0]-o[0],p[1]-o[1]),b=Math.hypot(e.clientX-o[0],e.clientY-o[1]);if(a)zoom(z*b/a)}else{x+=e.clientX-p[0];y+=e.clientY-p[1];draw()}pts.set(e.pointerId,[e.clientX,e.clientY])};
+ range.oninput=()=>zoom(+range.value);draw();
+ $('[data-use]',d).onclick=()=>{const s=base*z,c=document.createElement('canvas'),sw=W/s,sh=H/s,k=Math.min(1,900/Math.max(sw,sh));c.width=Math.round(sw*k);c.height=Math.round(sh*k);c.getContext('2d').drawImage(img,-x/s,-y/s,sw,sh,0,0,c.width,c.height);onDone(c.toDataURL('image/jpeg',.85));d.close()}}).catch(()=>toast("Couldn't open that picture"))}
+
+async function consoleArt(n){const pick=(k,l)=>`<label class="act">${l}<input type="file" accept="image/*" data-pick="${k}" hidden></label>`;
+ const d=sheet(n,`<div class="stack">${pick('cphoto','Choose photo')}${pick('clogo','Choose logo')}<div class="f"><label>Logo is main<input type="checkbox" data-main${artFlags[n]?.logoIsMain?' checked':''}></label></div><button class="act red" data-remove>Remove pictures</button></div>`);
+ const flags=async v=>{artFlags[n]={...artFlags[n],...v};await put('meta',artFlags,'art')};
+ d.querySelectorAll('[data-pick]').forEach(i=>i.onchange=async()=>{const f=i.files[0];if(!f)return;try{const k=i.dataset.pick;await setImage(k+':'+n,await shrink(await fileURL(f),k==='clogo'?600:1200,k==='clogo'?'image/png':'image/jpeg'));await flags({});toast('Saved')}catch{toast("Couldn't save that picture")}});
+ $('[data-main]',d).onchange=e=>flags({logoIsMain:e.target.checked});
+ $('[data-remove]',d).onclick=async()=>{await setImage('cphoto:'+n);await setImage('clogo:'+n);d.close()};
+ d.addEventListener('close',render)}
+
+function newConsole(){const d=sheet('New console',`<form class="f"><label>Name<input name="n" required></label><label>Brand<select name="b">${options(Object.keys(BRANDS).map(b=>[b,b]),'Other')}</select></label><button class="primary">Add</button></form>`);
+ $('form',d).onsubmit=async e=>{e.preventDefault();const name=e.target.elements.n.value.trim();if(!name)return;if(allConsoles().some(c=>c.toLowerCase()===name.toLowerCase()))return toast('That console already exists');customs.push({name,brand:e.target.elements.b.value});await put('meta',customs,'customs');d.close();render()}}
+
+/* ---------- IGDB through your Worker ---------- */
+async function worker(path,body){const url=pref('worker','').replace(/\/+$/,'');if(!url)throw new Error('Set up game lookup in Settings');let r;try{r=await fetch(url+path,{method:body===undefined?'GET':'POST',headers:{'X-Auth-Token':pref('key','')},body})}catch{throw new Error("Couldn't reach the Worker")}
+ if(!r.ok)throw new Error(r.status===401?'Access key not accepted':r.status===429?'Too many searches, wait a moment':'Lookup failed ('+r.status+')');return r}
+const igdb=async(e,q)=>(await worker('/'+e,q)).json();
+async function fillPlaytimes(){const l=games.filter(g=>g.igdbID>0&&!(Date.now()-(g.webPlaytime?.at||0)<90*864e5));if(!l.length)return toast('Nothing to fill in');let n=0;
+ try{for(const g of l){const[x]=await igdb('game_time_to_beats',`fields hastily,normally,completely; where game_id = ${Number(g.igdbID)}; limit 1;`);g.webPlaytime={at:Date.now(),hastily:(x?.hastily||0)/3600,normally:(x?.normally||0)/3600,completely:(x?.completely||0)/3600};await saveGame(g);toast(`Playtimes ${++n} of ${l.length}`);await new Promise(r=>setTimeout(r,300))}}catch(e){toast(e.message)}}
+
+/* ---------- backup: same JSON format as the iOS app ---------- */
+const keyOf={amiibo:x=>x.id,accessories:x=>[x.kind,x.group,x.setName||'',x.name].join('|').toLowerCase(),accessoryArt:x=>x.kind,amiiboSeriesArt:x=>x.series,cardArt:x=>x.key,series:x=>x.collectionID,seriesEntries:x=>x.collectionID+'|'+x.igdbID};
+async function importBackup(data){if(!data||!Array.isArray(data.items))throw new Error('Not a GameShelf backup');
+ const extra=await get('meta','extra')||{},have=new Set(games.map(g=>g.id)),newCustoms=[...customs],flags={...artFlags},existingImages=new Set(await req(db.transaction('images').objectStore('images').getAllKeys()));
+ const t=db.transaction(['games','images','meta'],'readwrite'),G=t.objectStore('games'),I=t.objectStore('images'),M=t.objectStore('meta');let count=0;
+ try{
+ for(const item of data.items){if(!item||!String(item.title||'').trim())continue;const id=item.id||uid();if(have.has(id))continue;have.add(id);const g={...item,id},banner=safeImg(g.banner),cover=safeImg(data.covers?.[item.id]);delete g.banner;if(banner)I.put(banner,'banner:'+id);if(cover)I.put(cover,'cover:'+id);G.put(normalise(g));count++}
+ for(const c of data.customConsoles||[]){const name=String(c.name||'').trim();if(name&&!Object.values(PLATFORMS).flat().includes(name)&&!newCustoms.some(x=>x.name===name))newCustoms.push({name,brand:c.brand||'Other'})}
+ for(const[n,a]of Object.entries(data.consoleArt||{})){if(flags[n]||existingImages.has('cphoto:'+n)||existingImages.has('clogo:'+n))continue;flags[n]={logoIsMain:!!a.logoIsMain,defaultShape:a.defaultShape};if(safeImg(a.photo))I.put(a.photo,'cphoto:'+n);if(safeImg(a.logo))I.put(a.logo,'clogo:'+n)}
+ // Sections the web version doesn't show yet are kept so nothing is lost on the next export.
+ for(const k of EXTRA){if(!data[k])continue;if(k==='settings'){extra[k]=extra[k]||data[k];continue}const seen=new Set((extra[k]||[]).map(keyOf[k]));extra[k]=[...(extra[k]||[]),...data[k].filter(x=>!seen.has(keyOf[k](x)))]}
+ M.put(newCustoms,'customs');M.put(flags,'art');M.put(extra,'extra');
+ }catch(e){try{t.abort()}catch{}throw e}
+ await done(t);imgCache.clear();await load();return count}
+async function buildBackup(){const extra=await get('meta','extra')||{},covers={},consoleArt={},items=[];
+ for(const g of games){const item={...g},c=await get('images','cover:'+g.id),b=await get('images','banner:'+g.id);if(c)covers[g.id]=c;if(b)item.banner=b;items.push(item)}
+ const names=new Set([...Object.keys(artFlags),...(await req(db.transaction('images').objectStore('images').getAllKeys())).filter(k=>/^c(photo|logo):/.test(k)).map(k=>k.slice(k.indexOf(':')+1))]);
+ for(const n of names){const photo=await get('images','cphoto:'+n),logo=await get('images','clogo:'+n),f=artFlags[n]||{};if(photo||logo||f.logoIsMain||(f.defaultShape&&f.defaultShape!=='auto'))consoleArt[n]={photo,logo,logoIsMain:!!f.logoIsMain,defaultShape:f.defaultShape||'auto'}}
+ return{app:'gameshelf',version:3,exported:new Date().toISOString().replace(/\.\d+Z/,'Z'),items,covers,consoleArt,customConsoles:customs,...extra}}
+async function exportBackup(){const file=new File([JSON.stringify(await buildBackup())],`gameshelf-backup-${new Date().toISOString().slice(0,10)}.json`,{type:'application/json'});
+ if(navigator.canShare?.({files:[file]})&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({files:[file]});return}catch(e){if(e.name==='AbortError')return}}
+ const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
+function pickImport(){const i=document.createElement('input');i.type='file';i.accept='.json,application/json';i.onchange=async()=>{if(!i.files[0])return;toast('Importing…');try{const n=await importBackup(JSON.parse(await i.files[0].text()));render();toast(`${n} ${n===1?'game':'games'} imported`)}catch(e){toast('Import failed: '+(e?.message||'unknown error'))}};i.click()}
+
+/* ---------- events ---------- */
+document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.go!==undefined){view.search='';view.page='owned';location.hash='#/'+d.go}
+ else if(d.game!==undefined)openGame(d.game);
+ else if(d.got!==undefined){const g=games.find(g=>g.id===d.got);if(!g)return;g.status='owned';g.date=new Date().toLocaleDateString('en-CA');await saveGame(g);closeAll();render();toast(g.title+' added to Owned')}
+ else if(d.add!==undefined)editGame(null,{platform:d.add||undefined,status:d.wish!==undefined||(d.add&&view.page!=='owned')?'wishlist':'owned'});
+ else if(d.layout){setPref(d.layout,pref(d.layout,'cards')==='cards'?'list':'cards');render()}
+ else if(d.page){view.page=d.page;render()}
+ else if(d.empty!==undefined){view.empty=!view.empty;renderBody()}
+ else if(d.newconsole!==undefined)newConsole();
+ else if(d.artEdit!==undefined)consoleArt(d.artEdit);
+ else if(d.delconsole!==undefined){customs=customs.filter(c=>c.name!==d.delconsole);await put('meta',customs,'customs');location.hash='#/shelves'}
+ else if(d.import!==undefined)pickImport();
+ else if(d.export!==undefined)exportBackup().catch(()=>toast('Export failed'));
+ else if(d.saveworker!==undefined){setPref('worker',$('#wurl').value.trim());setPref('key',$('#wkey').value.trim());try{await igdb('games','fields name; limit 1;');toast('Game lookup works')}catch(x){toast(x.message)}}
+ else if(d.playtimes!==undefined){b.disabled=true;await fillPlaytimes();b.disabled=false}
+ else if(d.wipe!==undefined){if(!confirm('Delete all games, pictures and other data? This cannot be undone.'))return;const t=db.transaction(['games','images','meta'],'readwrite');['games','images','meta'].forEach(s=>t.objectStore(s).clear());await done(t);imgCache.clear();await load();render()}
+});
+document.addEventListener('input',e=>{if(e.target.id==='search'){view.search=e.target.value;renderBody()}});
+document.addEventListener('change',e=>{const k=e.target.dataset.view;if(k){view[k]=e.target.value;if(k==='sort')setPref('sort',view.sort);renderBody()}});
+addEventListener('hashchange',()=>{closeAll();render();scrollTo(0,0)});
+
+openDB().then(async x=>{db=x;await load();render();navigator.storage?.persist?.();if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{})})
+.catch(()=>{$('#app').innerHTML=empty('⚠️',"Storage isn't available in this browser")});
+</script>
+</body>
+</html>
