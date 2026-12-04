@@ -388,16 +388,16 @@ async function signOut(){if(syncing)await syncing;if(pref('session',''))await po
 const keyOf={amiibo:x=>x.id,accessories:x=>[x.kind,x.group,x.setName||'',x.name].join('|').toLowerCase(),accessoryArt:x=>x.kind,amiiboSeriesArt:x=>x.series,cardArt:x=>x.key,series:x=>x.collectionID,seriesEntries:x=>x.collectionID+'|'+x.igdbID};
 async function importBackup(data){if(!data||!Array.isArray(data.items))throw new Error('Not a GameShelf backup');
  const extra=await get('meta','extra')||{},have=new Set(games.map(g=>g.id)),newCustoms=[...customs],flags={...artFlags},existingImages=new Set(await req(db.transaction('images').objectStore('images').getAllKeys()));
- const t=db.transaction(['games','images','meta','stamps'],'readwrite'),stamped=s=>({put:(v,k)=>{k===undefined?t.objectStore(s).put(v):t.objectStore(s).put(v,k);stamp(t,PREFIX[s]+(k===undefined?v.id:k))}}),G=stamped('games'),I=stamped('images'),M=stamped('meta');let count=0;
+ const t=db.transaction(['games','images','meta','stamps'],'readwrite'),stamped=s=>({put:(v,k)=>{k===undefined?t.objectStore(s).put(v):t.objectStore(s).put(v,k);stamp(t,PREFIX[s]+(k===undefined?v.id:k))}}),G=stamped('games'),I=stamped('images'),M=stamped('meta');let count=0,restored=0;
  try{
- for(const item of data.items){if(!item||!String(item.title||'').trim())continue;const id=item.id||uid();if(have.has(id))continue;have.add(id);const g={...item,id},banner=safeImg(g.banner),cover=safeImg(data.covers?.[item.id]);delete g.banner;if(banner)I.put(banner,'banner:'+id);if(cover)I.put(cover,'cover:'+id);G.put(normalise(g));count++}
+ for(const item of data.items){if(!item||!String(item.title||'').trim())continue;const id=item.id||uid();if(have.has(id)){const c=safeImg(data.covers?.[item.id]),b=safeImg(item.banner);if(c&&!existingImages.has('cover:'+id)){I.put(c,'cover:'+id);restored++}if(b&&!existingImages.has('banner:'+id)){I.put(b,'banner:'+id);restored++}continue}have.add(id);const g={...item,id},banner=safeImg(g.banner),cover=safeImg(data.covers?.[item.id]);delete g.banner;if(banner)I.put(banner,'banner:'+id);if(cover)I.put(cover,'cover:'+id);G.put(normalise(g));count++}
  for(const c of data.customConsoles||[]){const name=String(c.name||'').trim();if(name&&!Object.values(PLATFORMS).flat().includes(name)&&!newCustoms.some(x=>x.name===name))newCustoms.push({name,brand:c.brand||'Other'})}
- for(const[n,a]of Object.entries(data.consoleArt||{})){if(flags[n]||existingImages.has('cphoto:'+n)||existingImages.has('clogo:'+n))continue;flags[n]={logoIsMain:!!a.logoIsMain,defaultShape:a.defaultShape};if(safeImg(a.photo))I.put(a.photo,'cphoto:'+n);if(safeImg(a.logo))I.put(a.logo,'clogo:'+n)}
+ for(const[n,a]of Object.entries(data.consoleArt||{})){if(existingImages.has('cphoto:'+n)||existingImages.has('clogo:'+n))continue;flags[n]={logoIsMain:!!a.logoIsMain,defaultShape:a.defaultShape};if(safeImg(a.photo))I.put(a.photo,'cphoto:'+n);if(safeImg(a.logo))I.put(a.logo,'clogo:'+n)}
  // Sections the web version doesn't show yet are kept so nothing is lost on the next export.
  for(const k of EXTRA){if(!data[k])continue;if(k==='settings'){extra[k]=extra[k]||data[k];continue}const seen=new Set((extra[k]||[]).map(keyOf[k]));extra[k]=[...(extra[k]||[]),...data[k].filter(x=>!seen.has(keyOf[k](x)))]}
  M.put(newCustoms,'customs');M.put(flags,'art');M.put(extra,'extra');
  }catch(e){try{t.abort()}catch{}throw e}
- await done(t);imgCache.clear();await load();syncSoon();return count}
+ await done(t);imgCache.clear();await load();syncSoon();return{count,restored}}
 async function buildBackup(){const extra=await get('meta','extra')||{},covers={},consoleArt={},items=[];
  for(const g of games){const item={...g},c=await get('images','cover:'+g.id),b=await get('images','banner:'+g.id);if(c)covers[g.id]=c;if(b)item.banner=b;items.push(item)}
  const names=new Set([...Object.keys(artFlags),...(await req(db.transaction('images').objectStore('images').getAllKeys())).filter(k=>/^c(photo|logo):/.test(k)).map(k=>k.slice(k.indexOf(':')+1))]);
@@ -406,7 +406,7 @@ async function buildBackup(){const extra=await get('meta','extra')||{},covers={}
 async function exportBackup(){const file=new File([JSON.stringify(await buildBackup())],`gameshelf-backup-${new Date().toISOString().slice(0,10)}.json`,{type:'application/json'});
  if(navigator.canShare?.({files:[file]})&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({files:[file]});return}catch(e){if(e.name==='AbortError')return}}
  const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
-function pickImport(){const i=document.createElement('input');i.type='file';i.accept='.json,application/json';i.onchange=async()=>{if(!i.files[0])return;toast('Importing…');try{const n=await importBackup(JSON.parse(await i.files[0].text()));render();toast(`${n} ${n===1?'game':'games'} imported`)}catch(e){toast('Import failed: '+(e?.message||'unknown error'))}};i.click()}
+function pickImport(){const i=document.createElement('input');i.type='file';i.accept='.json,application/json';i.onchange=async()=>{if(!i.files[0])return;toast('Importing…');try{const{count,restored}=await importBackup(JSON.parse(await i.files[0].text()));render();toast(`${count} ${count===1?'game':'games'} imported${restored?` · ${restored} ${restored===1?'picture':'pictures'} restored`:''}`)}catch(e){toast('Import failed: '+(e?.message||'unknown error'))}};i.click()}
 
 /* ---------- events ---------- */
 document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
