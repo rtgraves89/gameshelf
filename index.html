@@ -136,10 +136,13 @@ const setPref=(k,v)=>{try{localStorage.setItem('gs.'+k,v)}catch{}};
 let db,games=[],customs=[],artFlags={};
 const done=t=>new Promise((ok,no)=>{t.oncomplete=()=>ok();t.onerror=t.onabort=()=>no(t.error)});
 const req=r=>new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
-function openDB(){const r=indexedDB.open('gameshelf-web',1);r.onupgradeneeded=()=>{r.result.createObjectStore('games',{keyPath:'id'});r.result.createObjectStore('images');r.result.createObjectStore('meta')};return req(r)}
+function openDB(){const r=indexedDB.open('gameshelf-web',2);r.onupgradeneeded=e=>{const d=r.result;if(e.oldVersion<1){d.createObjectStore('games',{keyPath:'id'});d.createObjectStore('images');d.createObjectStore('meta')}d.createObjectStore('stamps')};r.onblocked=()=>toast('Close other GameShelf tabs');return req(r).then(d=>{d.onversionchange=()=>{d.close();location.reload()};return d})}
+const PREFIX={games:'g:',images:'i:',meta:'m:'};
+// Records when something last changed, in the same transaction as the change itself.
+function stamp(t,key,deleted){const S=t.objectStore('stamps'),r=S.get(key);r.onsuccess=()=>S.put({m:Math.max(Date.now(),(r.result?.m||0)+1),dirty:1,deleted:deleted?1:0},key)}
 const get=(s,k)=>req(db.transaction(s).objectStore(s).get(k));
-async function put(s,v,k){const t=db.transaction(s,'readwrite');k===undefined?t.objectStore(s).put(v):t.objectStore(s).put(v,k);await done(t)}
-async function del(s,k){const t=db.transaction(s,'readwrite');t.objectStore(s).delete(k);await done(t)}
+async function put(s,v,k){const t=db.transaction([s,'stamps'],'readwrite');k===undefined?t.objectStore(s).put(v):t.objectStore(s).put(v,k);stamp(t,PREFIX[s]+(k===undefined?v.id:k));await done(t);syncSoon()}
+async function del(s,k){const t=db.transaction([s,'stamps'],'readwrite');t.objectStore(s).delete(k);stamp(t,PREFIX[s]+k,true);await done(t);syncSoon()}
 const imgCache=new Map();
 async function image(k){if(!imgCache.has(k))imgCache.set(k,safeImg(await get('images',k)));return imgCache.get(k)}
 async function setImage(k,v){v?await put('images',v,k):await del('images',k);imgCache.delete(k)}
@@ -226,7 +229,7 @@ function stats(){const o=games.filter(g=>g.status==='owned'),w=games.filter(g=>g
  const top=o.filter(g=>g.value).sort((a,b)=>b.value-a.value).slice(0,5);
  return `<h1>Stats</h1><div class="tiles">${tile(o.length,'Games owned')}${tile((o.length?Math.round(fin/o.length*100):0)+'%',`Beaten (${fin})`)}${tile(money(paid),'Total paid')}${tile(money(value),`Current value (${value>=paid?'+':'−'}${money(Math.abs(value-paid))})`)}${tile(Math.round(sum(o,g=>g.hours))+' h','Hours played')}${tile(o.filter(g=>g.platinum).length+' / '+o.filter(g=>g.mythic).length,'Platinum / Mythic')}</div><h2>By platform</h2>${bars(plats)}<h2>Progress</h2>${bars(Object.entries(PROGRESS).map(([k,[n,c]])=>[n,o.filter(g=>g.progress===k).length,c]).filter(x=>x[1]))}${top.length?`<h2>Most valuable</h2><div class="rows">${top.map(g=>row(g,true)).join('')}</div>`:''}<h2>Wishlist</h2><div class="tiles">${tile(w.length,'Games')}${tile(money(sum(w,g=>g.value)),'Target cost')}${tile(Math.round(sum(w,hours))+' h','To finish')}</div>`}
 
-function settings(){return `<header><button class="ib" data-go="shelves" aria-label="Back">‹</button></header><h1>Settings</h1><h2>Backup</h2><div class="stack"><button class="act" data-export>Export backup</button><button class="act" data-import>Import backup</button></div><h2>Game lookup</h2><div class="f"><label>Worker URL<input id="wurl" type="url" autocapitalize="off" autocorrect="off" value="${esc(pref('worker',''))}" placeholder="https://…workers.dev"></label><label>Access key<input id="wkey" type="password" autocomplete="off" value="${esc(pref('key',''))}"></label><button class="act" data-saveworker>Save and test</button><button class="act" data-playtimes>Fill in playtimes</button></div><h2>Library <small>${games.length} games</small></h2><button class="act red" data-wipe>Delete everything</button>`}
+function settings(){return `<header><button class="ib" data-go="shelves" aria-label="Back">‹</button></header><h1>Settings</h1><h2>Backup</h2><div class="stack"><button class="act" data-export>Export backup</button><button class="act" data-import>Import backup</button></div><h2>Sync</h2><div class="f"><label>Worker URL<input id="wurl" type="url" autocapitalize="off" autocorrect="off" value="${esc(pref('worker',''))}" placeholder="https://…workers.dev"></label><label>Access key<input id="wkey" type="password" autocomplete="off" value="${esc(pref('key',''))}"></label><button class="act" data-saveworker>${syncOn()?'Save':'Connect'}</button>${syncOn()?'<button class="act" data-syncnow>Sync now</button><button class="act red" data-syncoff>Turn off sync</button>':''}<p class="dim" id="syncstate" role="status" style="text-align:center;margin:0">${esc(syncState||syncedText())}</p></div><h2>Game lookup</h2><div class="stack"><button class="act" data-testigdb>Test IGDB</button><button class="act" data-playtimes>Fill in playtimes</button></div><h2>Library <small>${games.length} games</small></h2><button class="act red" data-wipe>Delete everything</button>`}
 
 function renderBody(){const[r,n]=route(),b=$('#body');if(!b)return;b.innerHTML=r==='console'?consoleBody(n):r==='buy'?buyBody():shelvesBody();watch(b);paintConsoles()}
 function render(){const[r,n]=route(),app=$('#app');observer.disconnect();
@@ -297,17 +300,59 @@ function newConsole(){const d=sheet('New console',`<form class="f"><label>Name<i
  $('form',d).onsubmit=async e=>{e.preventDefault();const name=e.target.elements.n.value.trim();if(!name)return;if(allConsoles().some(c=>c.toLowerCase()===name.toLowerCase()))return toast('That console already exists');customs.push({name,brand:e.target.elements.b.value});await put('meta',customs,'customs');d.close();render()}}
 
 /* ---------- IGDB through your Worker ---------- */
-async function worker(path,body){const url=pref('worker','').replace(/\/+$/,'');if(!url)throw new Error('Set up game lookup in Settings');let r;try{r=await fetch(url+path,{method:body===undefined?'GET':'POST',headers:{'X-Auth-Token':pref('key','')},body})}catch{throw new Error("Couldn't reach the Worker")}
- if(!r.ok)throw new Error(r.status===401?'Access key not accepted':r.status===429?'Too many searches, wait a moment':'Lookup failed ('+r.status+')');return r}
+async function worker(path,body,method){const url=pref('worker','').replace(/\/+$/,'');if(!url)throw new Error('Add your Worker in Settings');let r;try{r=await fetch(url+path,{method:method||(body===undefined?'GET':'POST'),headers:{'X-Auth-Token':pref('key','')},body,cache:'no-store'})}catch{throw new Error("Couldn't reach the Worker")}
+ if(!r.ok)throw Object.assign(new Error(r.status===401?'Access key not accepted':r.status===501?'No database connected to the Worker':r.status===429?'Daily or rate limit reached':'Worker error ('+r.status+')'),{status:r.status});return r}
 const igdb=async(e,q)=>(await worker('/'+e,q)).json();
 async function fillPlaytimes(){const l=games.filter(g=>g.igdbID>0&&!(Date.now()-(g.webPlaytime?.at||0)<90*864e5));if(!l.length)return toast('Nothing to fill in');let n=0;
  try{for(const g of l){const[x]=await igdb('game_time_to_beats',`fields hastily,normally,completely; where game_id = ${Number(g.igdbID)}; limit 1;`);g.webPlaytime={at:Date.now(),hastily:(x?.hastily||0)/3600,normally:(x?.normally||0)/3600,completely:(x?.completely||0)/3600};await saveGame(g);toast(`Playtimes ${++n} of ${l.length}`);await new Promise(r=>setTimeout(r,300))}}catch(e){toast(e.message)}}
+
+/* ---------- sync through your Worker: newest change wins ---------- */
+const PART=500000,STORE={g:'games',i:'images',m:'meta'};
+const syncOn=()=>pref('sync','')==='1'&&!!pref('worker','');
+let syncing=null,syncTimer,syncState='',needsRender=false,again=false;
+function syncSoon(){if(!syncOn())return;clearTimeout(syncTimer);syncTimer=setTimeout(syncNow,2000)}
+function showSync(s){syncState=s;const e=$('#syncstate');if(e)e.textContent=s}
+function syncNow(){if(!syncOn())return Promise.resolve();if(syncing){again=true;return syncing}
+ syncing=(async()=>{try{showSync('Syncing…');let rounds=0;do{again=false;await adopt();await pull();await push()}while(again&&++rounds<4);setPref('synced',Date.now());showSync(syncedText())}catch(e){showSync(e.message||'Sync failed')}finally{syncing=null;refresh()}})();return syncing}
+const syncedText=()=>{const t=+pref('synced',0);return t?'Synced '+new Date(t).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):''};
+// Redraw after changes arrive, but never underneath an open card or while you're typing.
+function refresh(){if(!needsRender||document.querySelector('dialog')||/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)||route()[0]==='settings')return;needsRender=false;const y=scrollY;render();scrollTo(0,y)}
+const keysOf=s=>req(db.transaction(s).objectStore(s).getAllKeys());
+// Anything saved before sync existed gets the oldest possible stamp, so it never overrules a real edit.
+async function adopt(){const known=new Set(await keysOf('stamps')),missing=[];for(const[p,s]of Object.entries(STORE))for(const k of await keysOf(s))if(!known.has(p+':'+k))missing.push(p+':'+k);
+ if(!missing.length)return;const t=db.transaction('stamps','readwrite');for(const k of missing)t.objectStore('stamps').put({m:1,dirty:1,deleted:0},k);await done(t)}
+async function pull(){for(;;){const{changes}=await(await worker('/sync/changes?since='+Number(pref('cursor',0)))).json();if(!changes.length)return;let n=0;
+ for(const c of changes){await applyChange(c);setPref('cursor',c.seq);if(++n%20===0){showSync(`Downloading ${n} of ${changes.length}`);refresh()}}}}
+const wanted=(s,c)=>!s||!(s.m===c.mtime&&(!s.dirty||c.mtime>1))&&!(s.dirty&&s.m>c.mtime);
+async function applyChange(c){const p=c.k[0],store=STORE[p],id=c.k.slice(2);if(!store||!wanted(await get('stamps',c.k),c))return;
+ let value;if(!c.deleted){let text='';for(let n=0;n<c.parts;n++){let r;try{r=await worker(`/sync/item?k=${encodeURIComponent(c.k)}&ver=${encodeURIComponent(c.ver)}&n=${n}`)}catch(e){if(e.status===404)return;throw e}text+=await r.text()}value=JSON.parse(text)}
+ const t=db.transaction([store,'stamps'],'readwrite'),S=t.objectStore('stamps'),r=S.get(c.k);
+ r.onsuccess=()=>{if(!wanted(r.result,c))return;const D=t.objectStore(store);if(c.deleted)D.delete(id);else p==='g'?D.put(value):D.put(value,id);S.put({m:c.mtime,dirty:0,deleted:c.deleted},c.k)};
+ await done(t);
+ if(p==='i'){imgCache.delete(id)}else if(p==='g'){const i=games.findIndex(g=>g.id===id),g=await get('games',id);if(g){normalise(g);i<0?games.push(g):games[i]=g}else if(i>=0)games.splice(i,1)}else{customs=await get('meta','customs')||[];artFlags=await get('meta','art')||{}}
+ needsRender=true}
+async function push(){const t=db.transaction('stamps'),S=t.objectStore('stamps');const[keys,vals]=await Promise.all([req(S.getAllKeys()),req(S.getAll())]);
+ // Games first, so another device sees your library before the pictures finish.
+ const queue=keys.map((k,i)=>[k,vals[i]]).filter(x=>x[1].dirty).sort((a,b)=>'gmi'.indexOf(a[0][0])-'gmi'.indexOf(b[0][0]));
+ let n=0,failed=null;const total=queue.length;
+ const run=async()=>{while(queue.length&&!failed){const[k,s]=queue.shift();try{await pushOne(k,s);showSync(`Uploading ${++n} of ${total}`)}catch(e){failed=e}}};
+ await Promise.all([run(),run(),run()]);if(failed)throw failed}
+function split(text){const out=[];for(let i=0;i<text.length;){let end=Math.min(text.length,i+PART);const c=text.charCodeAt(end-1);if(end<text.length&&c>=0xd800&&c<=0xdbff)end--;out.push(text.slice(i,end));i=end}return out}
+async function pushOne(k,s){const value=s.deleted?undefined:await get(STORE[k[0]],k.slice(2)),deleted=value===undefined,parts=deleted?[]:split(JSON.stringify(value)),ver=s.m.toString(36)+'-'+Math.random().toString(36).slice(2,10);
+ for(let n=0;n<Math.max(1,parts.length);n++){const r=await(await worker(`/sync/item?k=${encodeURIComponent(k)}&ver=${ver}&n=${n}&parts=${parts.length}&mtime=${s.m}&deleted=${deleted?1:0}`,parts[n]||'','PUT')).json();// An untouched old record loses to the copy already there: leave it marked so the next pull replaces it.
+  if(r.stale){if(s.m===1){again=true;return}break}}
+ const t=db.transaction('stamps','readwrite'),S=t.objectStore('stamps'),r=S.get(k);r.onsuccess=()=>{if(r.result?.m===s.m)S.put({...r.result,dirty:0},k)};await done(t)}
+// Joining a Worker: what's already synced wins, anything only on this device is added, and nothing is deleted there.
+async function resetSync(){const t=db.transaction('stamps','readwrite'),r=t.objectStore('stamps').openCursor();r.onsuccess=()=>{const c=r.result;if(c){c.value.deleted?c.delete():c.update({m:1,dirty:1,deleted:0});c.continue()}};await done(t);setPref('cursor',0);setPref('synced',0)}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncNow()});
+addEventListener('online',()=>syncNow());
+setInterval(()=>{if(!document.hidden){syncNow();refresh()}},60000);
 
 /* ---------- backup: same JSON format as the iOS app ---------- */
 const keyOf={amiibo:x=>x.id,accessories:x=>[x.kind,x.group,x.setName||'',x.name].join('|').toLowerCase(),accessoryArt:x=>x.kind,amiiboSeriesArt:x=>x.series,cardArt:x=>x.key,series:x=>x.collectionID,seriesEntries:x=>x.collectionID+'|'+x.igdbID};
 async function importBackup(data){if(!data||!Array.isArray(data.items))throw new Error('Not a GameShelf backup');
  const extra=await get('meta','extra')||{},have=new Set(games.map(g=>g.id)),newCustoms=[...customs],flags={...artFlags},existingImages=new Set(await req(db.transaction('images').objectStore('images').getAllKeys()));
- const t=db.transaction(['games','images','meta'],'readwrite'),G=t.objectStore('games'),I=t.objectStore('images'),M=t.objectStore('meta');let count=0;
+ const t=db.transaction(['games','images','meta','stamps'],'readwrite'),stamped=s=>({put:(v,k)=>{k===undefined?t.objectStore(s).put(v):t.objectStore(s).put(v,k);stamp(t,PREFIX[s]+(k===undefined?v.id:k))}}),G=stamped('games'),I=stamped('images'),M=stamped('meta');let count=0;
  try{
  for(const item of data.items){if(!item||!String(item.title||'').trim())continue;const id=item.id||uid();if(have.has(id))continue;have.add(id);const g={...item,id},banner=safeImg(g.banner),cover=safeImg(data.covers?.[item.id]);delete g.banner;if(banner)I.put(banner,'banner:'+id);if(cover)I.put(cover,'cover:'+id);G.put(normalise(g));count++}
  for(const c of data.customConsoles||[]){const name=String(c.name||'').trim();if(name&&!Object.values(PLATFORMS).flat().includes(name)&&!newCustoms.some(x=>x.name===name))newCustoms.push({name,brand:c.brand||'Other'})}
@@ -316,7 +361,7 @@ async function importBackup(data){if(!data||!Array.isArray(data.items))throw new
  for(const k of EXTRA){if(!data[k])continue;if(k==='settings'){extra[k]=extra[k]||data[k];continue}const seen=new Set((extra[k]||[]).map(keyOf[k]));extra[k]=[...(extra[k]||[]),...data[k].filter(x=>!seen.has(keyOf[k](x)))]}
  M.put(newCustoms,'customs');M.put(flags,'art');M.put(extra,'extra');
  }catch(e){try{t.abort()}catch{}throw e}
- await done(t);imgCache.clear();await load();return count}
+ await done(t);imgCache.clear();await load();syncSoon();return count}
 async function buildBackup(){const extra=await get('meta','extra')||{},covers={},consoleArt={},items=[];
  for(const g of games){const item={...g},c=await get('images','cover:'+g.id),b=await get('images','banner:'+g.id);if(c)covers[g.id]=c;if(b)item.banner=b;items.push(item)}
  const names=new Set([...Object.keys(artFlags),...(await req(db.transaction('images').objectStore('images').getAllKeys())).filter(k=>/^c(photo|logo):/.test(k)).map(k=>k.slice(k.indexOf(':')+1))]);
@@ -341,9 +386,16 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
  else if(d.delconsole!==undefined){customs=customs.filter(c=>c.name!==d.delconsole);await put('meta',customs,'customs');location.hash='#/shelves'}
  else if(d.import!==undefined)pickImport();
  else if(d.export!==undefined)exportBackup().catch(()=>toast('Export failed'));
- else if(d.saveworker!==undefined){setPref('worker',$('#wurl').value.trim());setPref('key',$('#wkey').value.trim());try{await igdb('games','fields name; limit 1;');toast('Game lookup works')}catch(x){toast(x.message)}}
+ else if(d.saveworker!==undefined){let url=$('#wurl').value.trim().replace(/\/+$/,'');if(url&&!/^https?:\/\//i.test(url))url='https://'+url;const key=$('#wkey').value.trim();if(!url||!key)return toast('Enter the Worker URL and access key');
+  if(syncing)await syncing;setPref('worker',url);setPref('key',key);b.disabled=true;
+  try{await worker('/sync/changes?since=0');if(url!==pref('syncUrl','')){await resetSync();setPref('syncUrl',url)}setPref('sync','1');render();await syncNow()}catch(x){showSync(x.message)}b.disabled=false}
+ else if(d.syncnow!==undefined)syncNow();
+ else if(d.syncoff!==undefined){setPref('sync','');syncState='';render()}
+ else if(d.testigdb!==undefined){try{await igdb('games','fields name; limit 1;');toast('Game lookup works')}catch(x){toast(x.message)}}
  else if(d.playtimes!==undefined){b.disabled=true;await fillPlaytimes();b.disabled=false}
- else if(d.wipe!==undefined){if(!confirm('Delete all games, pictures and other data? This cannot be undone.'))return;const t=db.transaction(['games','images','meta'],'readwrite');['games','images','meta'].forEach(s=>t.objectStore(s).clear());await done(t);imgCache.clear();await load();render()}
+ else if(d.wipe!==undefined){if(!confirm(syncOn()?'Delete all games, pictures and other data on ALL your synced devices? This cannot be undone.':'Delete all games, pictures and other data? This cannot be undone.'))return;const t=db.transaction(['games','images','meta','stamps'],'readwrite');for(const s of ['games','images','meta']){const S=t.objectStore(s),r=S.getAllKeys();r.onsuccess=()=>{for(const k of r.result){S.delete(k);stamp(t,PREFIX[s]+k,true)}}}await done(t);
+  // With sync off this only clears this device, so it must not reach the others later.
+  if(!syncOn()){const t2=db.transaction('stamps','readwrite');t2.objectStore('stamps').clear();await done(t2);setPref('syncUrl','');setPref('cursor',0);setPref('synced',0)}imgCache.clear();await load();render();syncSoon()}
 });
 document.addEventListener('input',e=>{if(e.target.id==='search'){view.search=e.target.value;renderBody()}});
 document.addEventListener('change',e=>{const k=e.target.dataset.view;if(k){view[k]=e.target.value;if(k==='sort')setPref('sort',view.sort);renderBody()}});
@@ -355,7 +407,8 @@ async function start(){let step='open';
  try{db=await openWithRetry();step='load';await load();step='show';render()}
  catch(e){console.error(e);$('#app').innerHTML=empty('⚠️',step==='show'?"GameShelf couldn't start":"Storage isn't available",'<button class="primary" onclick="location.reload()">Try again</button>')+`<p class="dim" style="text-align:center;overflow-wrap:anywhere">${esc(step+' · '+(e?.name||'Error')+': '+(e?.message||e))}</p>`;return}
  try{navigator.storage?.persist?.().catch(()=>{})}catch{}
- if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{})}
+ if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+ syncNow()}
 start();
 </script>
 </body>
