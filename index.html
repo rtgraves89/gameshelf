@@ -349,8 +349,14 @@ document.addEventListener('input',e=>{if(e.target.id==='search'){view.search=e.t
 document.addEventListener('change',e=>{const k=e.target.dataset.view;if(k){view[k]=e.target.value;if(k==='sort')setPref('sort',view.sort);renderBody()}});
 addEventListener('hashchange',()=>{closeAll();render();scrollTo(0,0)});
 
-openDB().then(async x=>{db=x;await load();render();navigator.storage?.persist?.();if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{})})
-.catch(()=>{$('#app').innerHTML=empty('⚠️',"Storage isn't available in this browser")});
+// Safari can fail the first attempt, so try a few times, and always say what actually went wrong.
+async function openWithRetry(){for(let n=1;;n++){try{return await openDB()}catch(e){if(n>=3)throw e;await new Promise(r=>setTimeout(r,400*n))}}}
+async function start(){let step='open';
+ try{db=await openWithRetry();step='load';await load();step='show';render()}
+ catch(e){console.error(e);$('#app').innerHTML=empty('⚠️',step==='show'?"GameShelf couldn't start":"Storage isn't available",'<button class="primary" onclick="location.reload()">Try again</button>')+`<p class="dim" style="text-align:center;overflow-wrap:anywhere">${esc(step+' · '+(e?.name||'Error')+': '+(e?.message||e))}</p>`;return}
+ try{navigator.storage?.persist?.().catch(()=>{})}catch{}
+ if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{})}
+start();
 </script>
 </body>
 </html>
