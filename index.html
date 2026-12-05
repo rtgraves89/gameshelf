@@ -239,7 +239,7 @@ function stats(){const o=games.filter(g=>g.status==='owned'),w=games.filter(g=>g
  const top=o.filter(g=>g.value).sort((a,b)=>b.value-a.value).slice(0,5);
  return `<h1>Stats</h1><div class="tiles">${tile(o.length,'Games owned')}${tile((o.length?Math.round(fin/o.length*100):0)+'%',`Beaten (${fin})`)}${tile(money(paid),'Total paid')}${tile(money(value),`Current value (${value>=paid?'+':'−'}${money(Math.abs(value-paid))})`)}${tile(Math.round(sum(o,g=>g.hours))+' h','Hours played')}${tile(o.filter(g=>g.platinum).length+' / '+o.filter(g=>g.mythic).length,'Platinum / Mythic')}</div><h2>By platform</h2>${bars(plats)}<h2>Progress</h2>${bars(Object.entries(PROGRESS).map(([k,[n,c]])=>[n,o.filter(g=>g.progress===k).length,c]).filter(x=>x[1]))}${top.length?`<h2>Most valuable</h2><div class="rows">${top.map(g=>row(g,true)).join('')}</div>`:''}<h2>Wishlist</h2><div class="tiles">${tile(w.length,'Games')}${tile(money(sum(w,g=>g.value)),'Target cost')}${tile(Math.round(sum(w,hours))+' h','To finish')}</div>`}
 
-function settings(){return `<header><button class="ib" data-go="shelves" aria-label="Back">‹</button></header><h1>${locked()?'Sign in':'Settings'}</h1>${locked()?'':`<h2>Backup</h2><div class="stack"><button class="act" data-export>Export backup</button><button class="act" data-import>Import backup</button></div>`}<h2>Sync</h2><div class="f"><label>Worker URL<input id="wurl" type="url" autocapitalize="off" autocorrect="off" value="${esc(workerURL())}" placeholder="https://…workers.dev"></label>${pref('session','')?'<input id="wkey" type="hidden"><button class="act red" data-signout>Sign out</button>':`<button class="act" data-signin>Sign in with passkey</button><label>Access key<input id="wkey" type="password" autocomplete="off" value="${esc(pref('key',''))}"></label><button class="act" data-addpasskey>Add passkey</button>`}${pref('session','')?'':`<button class="act" data-saveworker>${syncOn()?'Save':'Connect with key'}</button>`}${syncOn()?'<button class="act" data-syncnow>Sync now</button>'+(pref('session','')?'':'<button class="act red" data-syncoff>Turn off sync</button>'):''}<p class="dim" id="syncstate" role="status" style="text-align:center;margin:0">${esc(syncState||syncedText())}</p></div>${locked()?'':`<h2>Game lookup</h2><div class="stack"><button class="act" data-testigdb>Test IGDB</button><button class="act" data-playtimes>Fill in playtimes</button></div><h2>Library <small id="counts">${games.length} games</small></h2><button class="act red" data-wipe>Delete everything</button>`}`}
+function settings(){return `<header><button class="ib" data-go="shelves" aria-label="Back">‹</button></header><h1>${locked()?'Sign in':'Settings'}</h1>${locked()?'':`<h2>Backup</h2><div class="stack"><button class="act" data-export>Export backup</button><button class="act" data-import>Import backup</button><button class="act" data-shrink>Shrink pictures</button></div>`}<h2>Sync</h2><div class="f"><label>Worker URL<input id="wurl" type="url" autocapitalize="off" autocorrect="off" value="${esc(workerURL())}" placeholder="https://…workers.dev"></label>${pref('session','')?'<input id="wkey" type="hidden"><button class="act red" data-signout>Sign out</button>':`<button class="act" data-signin>Sign in with passkey</button><label>Access key<input id="wkey" type="password" autocomplete="off" value="${esc(pref('key',''))}"></label><button class="act" data-addpasskey>Add passkey</button>`}${pref('session','')?'':`<button class="act" data-saveworker>${syncOn()?'Save':'Connect with key'}</button>`}${syncOn()?'<button class="act" data-syncnow>Sync now</button><button class="act" data-resync>Resync everything</button>'+(pref('session','')?'':'<button class="act red" data-syncoff>Turn off sync</button>'):''}<p class="dim" id="syncstate" role="status" style="text-align:center;margin:0">${esc(syncState||syncedText())}</p></div>${locked()?'':`<h2>Game lookup</h2><div class="stack"><button class="act" data-testigdb>Test IGDB</button><button class="act" data-playtimes>Fill in playtimes</button></div><h2>Library <small id="counts">${games.length} games</small></h2><button class="act red" data-wipe>Delete everything</button>`}`}
 
 const signInScreen=()=>`<div class="empty"><img src="icon-180.png" alt="" width="96" height="96" style="border-radius:22px"><h1>GameShelf</h1><button class="primary" data-signin>Sign in with passkey</button><br><button class="ib" data-go="settings" style="font-size:14px;margin-top:16px">Use access key</button><p id="syncstate" role="status">${esc(syncState)}</p></div>`;
 function renderBody(){const[r,n]=route(),b=$('#body');if(!b)return;b.innerHTML=r==='console'?consoleBody(n):r==='buy'?buyBody():shelvesBody();watch(b);paintConsoles()}
@@ -384,6 +384,37 @@ async function usePasskey(add){let url=($('#wurl')?.value??workerURL()).trim().r
  catch(e){showSync(e.name==='NotAllowedError'?'Passkey cancelled':e.status===401?(add?'Access key not accepted':'Passkey not accepted'):e.message)}}
 async function signOut(){if(syncing)await syncing;if(pref('session',''))await post('/auth/signout').catch(()=>{});setPref('key','');setPref('session','');setPref('sync','');syncState='';render()}
 
+/* ---------- big backups: read in pieces, with pictures shrunk on the way in ---------- */
+const BIG=160000;
+async function compact(src,max=900){if(!safeImg(src)||src.length<=BIG)return src;try{
+ const i=await loadImg(src),k=Math.min(1,max/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(i.width*k));c.height=Math.max(1,Math.round(i.height*k));
+ const x=c.getContext('2d');x.drawImage(i,0,0,c.width,c.height);let clear=false;
+ if(!/^data:image\/jpe?g/i.test(src)){const d=x.getImageData(0,0,c.width,c.height).data;for(let p=3;p<d.length;p+=4)if(d[p]<250){clear=true;break}}
+ // See-through pictures such as logos stay PNG; everything else becomes JPEG.
+ const out=clear?c.toDataURL('image/png'):c.toDataURL('image/jpeg',.8);c.width=c.height=0;i.src='';return out.length<src.length&&out.length>100?out:src}catch{return src}}
+async function compactDeep(v){if(typeof v==='string')return v.startsWith('data:image/')?compact(v):v;if(v&&typeof v==='object')for(const k of Object.keys(v))v[k]=await compactDeep(v[k]);return v}
+// Splits the file into one small piece of JSON per game or picture, so the whole thing is never in memory at once.
+async function readBackup(file,progress=()=>{},step=4<<20){const out={},decoder=new TextDecoder();let depth=0,inString=false,slashes=0,pieces=[],top=null;
+ for(let at=0;at<file.size;at+=step){const text=decoder.decode(await file.slice(at,at+step).arrayBuffer(),{stream:at+step<file.size}),found=[],marks=/["{}\[\],]/g;let from=0,pos=0;
+  const take=end=>{pieces.push(text.slice(from,end));const t=pieces.join('').trim();pieces=[];from=end+1;return t};
+  while(pos<text.length){if(inString){const q=text.indexOf('"',pos),end=q<0?text.length:q;let n=0;while(end-1-n>=pos&&text[end-1-n]==='\\')n++;if(end-n===pos)n+=slashes;
+     if(q<0){slashes=n;break}slashes=0;pos=q+1;if(n%2===0)inString=false;continue}
+   marks.lastIndex=pos;const m=marks.exec(text);if(!m)break;const ch=m[0],i=m.index;pos=i+1;
+   if(ch==='"'){inString=true;slashes=0}
+   else if(ch==='{'||ch==='['){depth++;if(depth===1)from=i+1;else if(depth===2){const key=JSON.parse(take(i).replace(/:\s*$/,''));top={key,array:ch==='['};out[key]=top.array?[]:{}}}
+   else if(ch===','){if(depth===2){const t=take(i);if(t)found.push([top,t])}else if(depth===1){const t=take(i);if(t)Object.assign(out,JSON.parse('{'+t+'}'))}}
+   else{if(depth===2){const t=take(i);if(t)found.push([top,t]);top=null}else if(depth===1){const t=take(i);if(t)Object.assign(out,JSON.parse('{'+t+'}'))}depth--}}
+  if(depth>0&&from<text.length)pieces.push(text.slice(from));
+  for(const[c,t]of found){if(c.array)out[c.key].push(await compactDeep(JSON.parse(t)));else Object.assign(out[c.key],await compactDeep(JSON.parse('{'+t+'}')))}
+  await progress(Math.min(100,Math.round((at+step)/file.size*100)))}
+ if(depth!==0||inString)throw new Error('The file is incomplete');return out}
+async function shrinkStored(){const d=sheet('Shrink pictures','<p id="importstate" role="status" style="text-align:center;padding:20px 0"></p>'),say=m=>{const e=$('#importstate',d);if(e)e.textContent=m};
+ try{if(syncing)await syncing;const keys=await keysOf('images');let before=0,after=0,n=0;
+  for(const k of keys){const v=await get('images',k),small=await compact(v);before+=v.length;after+=small.length;if(small!==v)await setImage(k,small);if(++n%10===0)say(`${n} of ${keys.length}`)}
+  for(const g of games){let changed=false;for(const f of ['platinumLogo','mythicLogo'])if(g[f]){const v=await compact(g[f]);if(v!==g[f]){g[f]=v;changed=true}}if(changed)await saveGame(g)}
+  const extra=await get('meta','extra');if(extra){const was=JSON.stringify(extra).length,now=JSON.stringify(await compactDeep(extra)).length;before+=was;after+=now;if(now<was)await put('meta',extra,'extra')}
+  say(`Done. Pictures went from ${Math.round(before/1048576)} MB to ${Math.round(after/1048576)} MB.`);render();syncSoon()}catch(e){say('Stopped: '+(e?.message||e))}}
+
 /* ---------- backup: same JSON format as the iOS app ---------- */
 const keyOf={amiibo:x=>x.id,accessories:x=>[x.kind,x.group,x.setName||'',x.name].join('|').toLowerCase(),accessoryArt:x=>x.kind,amiiboSeriesArt:x=>x.series,cardArt:x=>x.key,series:x=>x.collectionID,seriesEntries:x=>x.collectionID+'|'+x.igdbID};
 async function importBackup(data,progress=()=>{}){if(!data||!Array.isArray(data.items))throw new Error('Not a GameShelf backup');
@@ -414,7 +445,7 @@ function pickImport(){const i=document.createElement('input');i.type='file';i.ac
 async function runImport(file){const mb=(file.size/1048576).toFixed(file.size<1048576?2:0)+' MB';
  const d=sheet('Import','<p id="importstate" role="status" style="text-align:center;padding:20px 0;overflow-wrap:anywhere"></p>');let step='';
  const say=async m=>{step=m;$('#importstate',d).textContent=m;setPref('importing',m+' ('+mb+')');await new Promise(r=>setTimeout(r,30))};
- try{await say(`Reading ${mb}`);let text=await file.text();await say(`Opening ${mb} backup`);const data=JSON.parse(text);text='';
+ try{await say(`Reading ${mb}`);const data=await readBackup(file,p=>say(`Reading and shrinking pictures ${p}%`));
   const pictures=Object.keys(data.covers||{}).length;await say(`Found ${data.items?.length||0} games and ${pictures} covers`);
   const{count,restored}=await importBackup(data,m=>{step=m;$('#importstate',d).textContent=m;setPref('importing',m+' ('+mb+')')});
   setPref('importing','');render();$('#importstate',d).textContent=`Done. The file has ${data.items.length} games and ${pictures} covers. ${count} ${count===1?'game':'games'} added, ${restored} missing ${restored===1?'picture':'pictures'} restored.`}
@@ -443,6 +474,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
  else if(d.addpasskey!==undefined){b.disabled=true;await usePasskey(true);b.disabled=false}
  else if(d.signout!==undefined)signOut();
  else if(d.syncnow!==undefined)syncNow();
+ else if(d.resync!==undefined){if(syncing)await syncing;await resetSync();syncNow()}
+ else if(d.shrink!==undefined){if(confirm('Make large pictures smaller on this device and in sync? Keep your original backup file.'))shrinkStored()}
  else if(d.syncoff!==undefined){setPref('sync','');syncState='';render()}
  else if(d.testigdb!==undefined){try{await igdb('games','fields name; limit 1;');toast('Game lookup works')}catch(x){toast(x.message)}}
  else if(d.playtimes!==undefined){b.disabled=true;await fillPlaytimes();b.disabled=false}
