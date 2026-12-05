@@ -386,18 +386,21 @@ async function signOut(){if(syncing)await syncing;if(pref('session',''))await po
 
 /* ---------- backup: same JSON format as the iOS app ---------- */
 const keyOf={amiibo:x=>x.id,accessories:x=>[x.kind,x.group,x.setName||'',x.name].join('|').toLowerCase(),accessoryArt:x=>x.kind,amiiboSeriesArt:x=>x.series,cardArt:x=>x.key,series:x=>x.collectionID,seriesEntries:x=>x.collectionID+'|'+x.igdbID};
-async function importBackup(data){if(!data||!Array.isArray(data.items))throw new Error('Not a GameShelf backup');
+async function importBackup(data,progress=()=>{}){if(!data||!Array.isArray(data.items))throw new Error('Not a GameShelf backup');
  const extra=await get('meta','extra')||{},have=new Set(games.map(g=>g.id)),newCustoms=[...customs],flags={...artFlags},existingImages=new Set(await req(db.transaction('images').objectStore('images').getAllKeys()));
- const t=db.transaction(['games','images','meta','stamps'],'readwrite'),stamped=s=>({put:(v,k)=>{k===undefined?t.objectStore(s).put(v):t.objectStore(s).put(v,k);stamp(t,PREFIX[s]+(k===undefined?v.id:k))}}),G=stamped('games'),I=stamped('images'),M=stamped('meta');let count=0,restored=0;
- try{
+ const ops=[],stamped=s=>({put:(v,k)=>ops.push([s,v,k])}),G=stamped('games'),I=stamped('images'),M=stamped('meta');let count=0,restored=0;
  for(const item of data.items){if(!item||!String(item.title||'').trim())continue;const id=item.id||uid();if(have.has(id)){const c=safeImg(data.covers?.[item.id]),b=safeImg(item.banner);if(c&&!existingImages.has('cover:'+id)){I.put(c,'cover:'+id);restored++}if(b&&!existingImages.has('banner:'+id)){I.put(b,'banner:'+id);restored++}continue}have.add(id);const g={...item,id},banner=safeImg(g.banner),cover=safeImg(data.covers?.[item.id]);delete g.banner;if(banner)I.put(banner,'banner:'+id);if(cover)I.put(cover,'cover:'+id);G.put(normalise(g));count++}
  for(const c of data.customConsoles||[]){const name=String(c.name||'').trim();if(name&&!Object.values(PLATFORMS).flat().includes(name)&&!newCustoms.some(x=>x.name===name))newCustoms.push({name,brand:c.brand||'Other'})}
  for(const[n,a]of Object.entries(data.consoleArt||{})){if(existingImages.has('cphoto:'+n)||existingImages.has('clogo:'+n))continue;flags[n]={logoIsMain:!!a.logoIsMain,defaultShape:a.defaultShape};if(safeImg(a.photo))I.put(a.photo,'cphoto:'+n);if(safeImg(a.logo))I.put(a.logo,'clogo:'+n)}
  // Sections the web version doesn't show yet are kept so nothing is lost on the next export.
  for(const k of EXTRA){if(!data[k])continue;if(k==='settings'){extra[k]=extra[k]||data[k];continue}const seen=new Set((extra[k]||[]).map(keyOf[k]));extra[k]=[...(extra[k]||[]),...data[k].filter(x=>!seen.has(keyOf[k](x)))]}
  M.put(newCustoms,'customs');M.put(flags,'art');M.put(extra,'extra');
- }catch(e){try{t.abort()}catch{}throw e}
- await done(t);imgCache.clear();await load();syncSoon();return{count,restored}}
+ // Saved in small batches, which a phone copes with far better. Running an import again picks up anything left over.
+ const size=v=>typeof v==='string'?v.length:2000;
+ for(let i=0;i<ops.length;){const t=db.transaction(['games','images','meta','stamps'],'readwrite'),finished=done(t);let bytes=0,n=0;
+  while(i<ops.length&&n<25&&bytes<4e6){const[s,v,k]=ops[i++];k===undefined?t.objectStore(s).put(v):t.objectStore(s).put(v,k);stamp(t,PREFIX[s]+(k===undefined?v.id:k));bytes+=size(v);n++}
+  await finished;progress(`Saving ${i} of ${ops.length}`)}
+ imgCache.clear();await load();syncSoon();return{count,restored}}
 async function buildBackup(){const extra=await get('meta','extra')||{},covers={},consoleArt={},items=[];
  for(const g of games){const item={...g},c=await get('images','cover:'+g.id),b=await get('images','banner:'+g.id);if(c)covers[g.id]=c;if(b)item.banner=b;items.push(item)}
  const names=new Set([...Object.keys(artFlags),...(await req(db.transaction('images').objectStore('images').getAllKeys())).filter(k=>/^c(photo|logo):/.test(k)).map(k=>k.slice(k.indexOf(':')+1))]);
@@ -406,7 +409,18 @@ async function buildBackup(){const extra=await get('meta','extra')||{},covers={}
 async function exportBackup(){const file=new File([JSON.stringify(await buildBackup())],`gameshelf-backup-${new Date().toISOString().slice(0,10)}.json`,{type:'application/json'});
  if(navigator.canShare?.({files:[file]})&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({files:[file]});return}catch(e){if(e.name==='AbortError')return}}
  const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
-function pickImport(){const i=document.createElement('input');i.type='file';i.accept='.json,application/json';i.onchange=async()=>{if(!i.files[0])return;toast('Importing…');try{const{count,restored}=await importBackup(JSON.parse(await i.files[0].text()));render();toast(`${count} ${count===1?'game':'games'} imported${restored?` · ${restored} ${restored===1?'picture':'pictures'} restored`:''}`)}catch(e){toast('Import failed: '+(e?.message||'unknown error'))}};i.click()}
+function pickImport(){const i=document.createElement('input');i.type='file';i.accept='.json,application/json';i.onchange=()=>{if(i.files[0])runImport(i.files[0])};i.click()}
+// The progress sheet stays until closed, so a result or a failure can't be missed.
+async function runImport(file){const mb=(file.size/1048576).toFixed(file.size<1048576?2:0)+' MB';
+ const d=sheet('Import','<p id="importstate" role="status" style="text-align:center;padding:20px 0;overflow-wrap:anywhere"></p>');let step='';
+ const say=async m=>{step=m;$('#importstate',d).textContent=m;setPref('importing',m+' ('+mb+')');await new Promise(r=>setTimeout(r,30))};
+ try{await say(`Reading ${mb}`);let text=await file.text();await say(`Opening ${mb} backup`);const data=JSON.parse(text);text='';
+  const pictures=Object.keys(data.covers||{}).length;await say(`Found ${data.items?.length||0} games and ${pictures} covers`);
+  const{count,restored}=await importBackup(data,m=>{step=m;$('#importstate',d).textContent=m;setPref('importing',m+' ('+mb+')')});
+  setPref('importing','');render();$('#importstate',d).textContent=`Done. The file has ${data.items.length} games and ${pictures} covers. ${count} ${count===1?'game':'games'} added, ${restored} missing ${restored===1?'picture':'pictures'} restored.`}
+ catch(e){setPref('importing','');$('#importstate',d).textContent=`Import failed at “${step}”: ${e?.name||'Error'}: ${e?.message||'unknown'}`}}
+// If the phone closed the page mid-import, say how far it got.
+function reportStoppedImport(){const at=pref('importing','');if(!at)return;setPref('importing','');sheet('Import',`<p style="text-align:center;padding:20px 0">The last import stopped at: ${esc(at)}</p>`)}
 
 /* ---------- events ---------- */
 document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
@@ -444,7 +458,7 @@ addEventListener('hashchange',()=>{closeAll();render();scrollTo(0,0)});
 async function openWithRetry(){for(let n=1;;n++){try{return await openDB()}catch(e){if(n>=3)throw e;await new Promise(r=>setTimeout(r,400*n))}}}
 async function start(){let step='open';
  const slow=setTimeout(()=>{const b=$('#boot');if(b)b.innerHTML='Still waiting for storage. Close every other GameShelf tab and window, then <button class="primary" onclick="location.reload()">Try again</button>'},6000);
- try{db=await openWithRetry();step='load';await load();step='show';render();clearTimeout(slow)}
+ try{db=await openWithRetry();step='load';await load();step='show';render();clearTimeout(slow);reportStoppedImport()}
  catch(e){clearTimeout(slow);console.error(e);$('#app').innerHTML=empty('⚠️',step==='show'?"GameShelf couldn't start":"Storage isn't available",'<button class="primary" onclick="location.reload()">Try again</button>')+`<p class="dim" style="text-align:center;overflow-wrap:anywhere">${esc(step+' · '+(e?.name||'Error')+': '+(e?.message||e))}</p>`;return}
  try{navigator.storage?.persist?.().catch(()=>{})}catch{}
  if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
