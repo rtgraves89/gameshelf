@@ -1,5 +1,7 @@
-// GameShelf's Worker: sync between your devices, plus a go-between for IGDB.
-// Secrets: ACCESS_KEY (needed), TWITCH_ID and TWITCH_SECRET (for IGDB). Variable: ALLOWED_ORIGIN.
+// Worker for GameShelf and Year in Games: sync between your devices, plus a go-between for IGDB.
+// Secrets: ACCESS_KEY (needed), TWITCH_ID and TWITCH_SECRET (for IGDB).
+// Variable: ALLOWED_ORIGIN, one site address or several separated by commas, e.g.
+//   https://gameshelf.rtgraves.co.uk,https://yearingames.rtgraves.co.uk
 // Binding for sync: a D1 database bound as DB. The tables are created automatically.
 let token = null, expires = 0;
 
@@ -16,6 +18,7 @@ async function getToken(env) {
   return token;
 }
 
+const origins = env => String(env.ALLOWED_ORIGIN || '').split(',').map(x => x.trim().replace(/\/+$/, '')).filter(Boolean);
 let ready = false;
 async function setup(db) {
   if (ready) return;
@@ -37,7 +40,9 @@ async function sync(request, url, env, reply) {
   const db = env.DB, q = url.searchParams, json = o => reply(JSON.stringify(o), 200, 'application/json');
   await setup(db);
   if (request.method === 'GET' && url.pathname === '/sync/changes') {
-    const { results } = await db.prepare('SELECT k, seq, mtime, deleted, parts, ver FROM idx WHERE seq > ? ORDER BY seq LIMIT 500').bind(Number(q.get('since')) || 0).all();
+    // Each app asks only for its own keys (Year in Games keys start with "y").
+    const only = q.get('prefix') === 'y';
+    const { results } = await db.prepare(`SELECT k, seq, mtime, deleted, parts, ver FROM idx WHERE seq > ? AND k ${only ? '' : 'NOT '}LIKE 'y%' ORDER BY seq LIMIT 500`).bind(Number(q.get('since')) || 0).all();
     return json({ changes: results });
   }
   if (url.pathname !== '/sync/item') return reply('not found', 404);
@@ -82,13 +87,13 @@ async function makeChallenge(env, kind) {
 }
 async function checkClient(env, clientData, type, kind) {
   const c = JSON.parse(new TextDecoder().decode(clientData));
-  if (c.type !== type || c.origin !== env.ALLOWED_ORIGIN) return null;
+  if (c.type !== type || !origins(env).includes(c.origin)) return null;
   const [k, exp, r, mac] = new TextDecoder().decode(unb64(c.challenge)).split('.');
   if (k !== kind || !(Number(exp) > Date.now())) return null;
-  return await crypto.subtle.verify('HMAC', await hmacKey(env), unb64(mac), enc.encode(`${k}.${exp}.${r}`)) ? { challenge: c.challenge, expires: Number(exp) } : null;
+  return await crypto.subtle.verify('HMAC', await hmacKey(env), unb64(mac), enc.encode(`${k}.${exp}.${r}`)) ? { challenge: c.challenge, expires: Number(exp), origin: c.origin } : null;
 }
-async function checkAuthData(env, data) {
-  const want = await sha(new URL(env.ALLOWED_ORIGIN).hostname);
+async function checkAuthData(env, data, origin) {
+  const want = await sha(new URL(origin).hostname);
   // Flags: the person was present (1) and verified with Face ID, Touch ID or a passcode (4).
   return data.length >= 37 && want.every((x, i) => data[i] === x) && (data[32] & 5) === 5;
 }
@@ -122,7 +127,7 @@ async function validSession(env, token) {
 async function auth(request, path, env, reply, isKey) {
   if (request.method !== 'POST') return reply('not found', 404);
   if (!env.DB) return reply('no database', 501);
-  if (!env.ALLOWED_ORIGIN) return reply('set ALLOWED_ORIGIN', 501);
+  if (!origins(env).length) return reply('set ALLOWED_ORIGIN', 501);
   await setup(env.DB);
   const json = o => reply(JSON.stringify(o), 200, 'application/json'), token = request.headers.get('X-Auth-Token') || '';
   if (path === '/auth/signout') {
@@ -138,7 +143,8 @@ async function auth(request, path, env, reply, isKey) {
   if (path === '/auth/register') {
     if (!isKey) return reply('unauthorised', 401);
     const spki = unb64(b.publicKey);
-    if (!await checkClient(env, unb64(b.clientData), 'webauthn.create', 'reg') || !await checkAuthData(env, unb64(b.authData))) return reply('unauthorised', 401);
+    const made = await checkClient(env, unb64(b.clientData), 'webauthn.create', 'reg');
+    if (!made || !await checkAuthData(env, unb64(b.authData), made.origin)) return reply('unauthorised', 401);
     await importKey(spki);
     await env.DB.prepare('INSERT OR REPLACE INTO passkey (id, spki, khash) VALUES (?, ?, ?)').bind(String(b.id), b64(spki), await keyHash(env)).run();
     return json({ token: await newSession(env) });
@@ -147,7 +153,7 @@ async function auth(request, path, env, reply, isKey) {
     const row = await env.DB.prepare('SELECT spki FROM passkey WHERE id = ? AND khash = ?').bind(String(b.id), await keyHash(env)).first();
     const clientData = unb64(b.clientData), authData = unb64(b.authData);
     const client = row && await checkClient(env, clientData, 'webauthn.get', 'login');
-    if (!client || !await checkAuthData(env, authData)) return reply('unauthorised', 401);
+    if (!client || !await checkAuthData(env, authData, client.origin)) return reply('unauthorised', 401);
     const signed = new Uint8Array([...authData, ...await sha(clientData)]);
     if (!await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, await importKey(unb64(row.spki)), rawSignature(unb64(b.signature)), signed)) return reply('unauthorised', 401);
     await env.DB.prepare('DELETE FROM used WHERE expires < ?').bind(Date.now()).run();
@@ -160,8 +166,10 @@ async function auth(request, path, env, reply, isKey) {
 
 export default {
   async fetch(request, env) {
+    const list = origins(env), sentOrigin = request.headers.get('Origin') || '';
     const cors = {
-      'Access-Control-Allow-Origin': env.ALLOWED_ORIGIN || '*',
+      'Vary': 'Origin',
+      'Access-Control-Allow-Origin': list.includes(sentOrigin) ? sentOrigin : (list[0] || '*'),
       'Access-Control-Allow-Headers': 'X-Auth-Token, Content-Type',
       'Access-Control-Allow-Methods': 'GET, POST, PUT, OPTIONS'
     };
@@ -179,7 +187,7 @@ export default {
         const r = await fetch(`https://images.igdb.com/igdb/image/upload/t_cover_big/${image[1]}.jpg`);
         return reply(r.body, r.status, r.headers.get('Content-Type'));
       }
-      if (request.method === 'POST' && (path === '/games' || path === '/game_time_to_beats')) {
+      if (request.method === 'POST' && (path === '/games' || path === '/game_time_to_beats' || path === '/alternative_names')) {
         const query = await request.text();
         if (query.length > 2000) return reply('too long', 413);
         const r = await fetch('https://api.igdb.com/v4' + path, {
