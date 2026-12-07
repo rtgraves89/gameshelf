@@ -1,0 +1,631 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Year in Games">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#14161C">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Year in Games</title>
+<style>
+:root{--bg:#14161C;--card:#1F232C;--fill:#2A2F3A;--text:#F2EDE3;--dim:#A9AEBA;--line:#3A3F4C;--accent:#F2B134;--good:#4FBF8F;--bad:#E0766F;color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer;text-align:inherit}
+main{max-width:760px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 10px) 16px calc(env(safe-area-inset-bottom) + 90px)}
+header{display:flex;align-items:center;gap:8px;min-height:44px}
+header .sp{flex:1}
+h1{font-size:32px;font-weight:800;margin:4px 0 12px;overflow-wrap:anywhere}
+h2{font-size:20px;margin:24px 0 10px;display:flex;gap:8px;align-items:baseline}
+h2 small,.dim{color:var(--dim);font-weight:400;font-size:14px}
+h2 small.r{margin-left:auto}
+.ib{min-width:40px;height:40px;border-radius:20px;background:var(--card);display:inline-flex;align-items:center;justify-content:center;color:var(--accent);font-size:20px;padding:0 10px}
+.ib.sm{min-width:34px;height:34px;font-size:16px}
+.search,.f input,.f select,.f textarea,select.pill{width:100%;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+select.pill{width:auto;font-size:14px;padding:7px 10px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.card{background:var(--card);border-radius:14px;padding:14px;display:block;width:100%}
+.rows{background:var(--card);border-radius:14px;overflow:hidden}
+.row{display:flex;gap:12px;align-items:center;padding:9px 12px;border-bottom:1px solid var(--line);width:100%}
+.row:last-child{border:0}
+.row.open{padding:0}
+.row .open{display:flex;gap:12px;align-items:center;padding:9px 12px;flex:1;min-width:0}
+.thumb{width:44px;flex:none;border-radius:6px;overflow:hidden}
+.cover{width:100%;aspect-ratio:3/4;background:var(--fill);display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;color:var(--dim);position:relative;overflow:hidden}
+.cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.grow{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;align-items:flex-start}
+.grow b{overflow-wrap:anywhere}
+.chip{display:inline-block;border-radius:99px;padding:1px 8px;font-size:11px;font-weight:600;color:var(--c,var(--dim));background:color-mix(in srgb,var(--c,#888) 20%,transparent)}
+.chips{display:flex;gap:4px;flex-wrap:wrap}
+.score{flex:none;min-width:42px;text-align:center;border-radius:10px;padding:5px 6px;font-weight:800;background:var(--fill);color:var(--accent)}
+.mini{flex:none;border-radius:8px;padding:6px 10px;font-size:13px;font-weight:700;background:var(--accent);color:#14161C}
+.mini.quiet{background:var(--fill);color:var(--text)}
+.tabs{display:flex;margin-bottom:6px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav a{flex:1;text-align:center;padding:8px 0;font-size:11px;color:var(--dim);text-decoration:none}
+nav a span{display:block;font-size:20px}
+nav a.on{color:var(--accent)}
+.empty{text-align:center;color:var(--dim);padding:50px 20px}
+.empty .big{font-size:44px}
+.primary{display:inline-block;background:var(--accent);color:#14161C;border-radius:12px;padding:11px 18px;font-weight:700;text-align:center;margin-top:12px}
+dialog{border:0;padding:0;background:var(--bg);color:var(--text);width:min(560px,100%);max-width:100%;max-height:94dvh;border-radius:18px 18px 0 0;margin:auto auto 0;overflow:auto;overscroll-behavior:contain}
+@media(min-width:700px){dialog{margin:auto;border-radius:18px}}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+.dh{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;gap:8px;padding:12px 16px;background:var(--bg)}
+.dh b{align-self:center}
+.db{padding:0 16px calc(env(safe-area-inset-bottom) + 20px)}
+.hero{display:flex;gap:14px}
+.hero .cw{width:110px;flex:none;border-radius:10px;overflow:hidden;align-self:flex-start}
+.hero h3{margin:0 0 6px;font-size:22px;overflow-wrap:anywhere}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px;margin-top:14px}
+.tile{background:var(--card);border-radius:14px;padding:12px}
+.tile b{display:block;font-size:20px;overflow-wrap:anywhere}
+.tile span{font-size:12px;color:var(--dim)}
+.f{display:flex;flex-direction:column;gap:10px}
+.f label{display:grid;grid-template-columns:105px minmax(0,1fr);gap:10px;align-items:center;font-size:14px}
+.f textarea{min-height:80px}
+.f input[type=checkbox]{width:22px;height:22px;justify-self:start}
+.act{display:block;width:100%;background:var(--card);border-radius:12px;padding:13px;text-align:center;color:var(--accent)}
+.act.red{color:var(--bad)}
+.stack{display:flex;flex-direction:column;gap:10px}
+.meter{height:8px;border-radius:4px;background:var(--fill);overflow:hidden;width:100%}
+.meter i{display:block;height:100%;background:var(--accent);border-radius:4px}
+.meter.big{height:12px;border-radius:6px}
+.lvl{display:flex;align-items:center;gap:14px}
+.lvl .n{flex:none;width:58px;height:58px;border-radius:50%;background:var(--accent);color:#14161C;font-size:24px;font-weight:800;display:flex;align-items:center;justify-content:center}
+.ach{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.ach>div{background:var(--card);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.ach>div.lock{opacity:.55}
+.ach .i{font-size:26px}
+.ach b{font-size:14px}
+.ach span{font-size:12px;color:var(--dim)}
+.months{display:flex;gap:4px;align-items:flex-end;height:90px;margin-top:6px}
+.months div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:10px;color:var(--dim);gap:3px}
+.months i{display:block;width:100%;background:var(--accent);border-radius:3px 3px 0 0;min-height:2px}
+.pills{display:flex;gap:6px;flex-wrap:wrap}
+.pill-b{border-radius:99px;padding:6px 12px;background:var(--fill);font-size:14px}
+.pill-b.on{background:var(--accent);color:#14161C;font-weight:700}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 80px);background:#444;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:9;max-width:90%}
+#toast:empty{display:none}
+[hidden]{display:none!important}
+</style>
+<script>
+// Runs on its own, so a fault in the app below still gets reported instead of leaving a blank page.
+addEventListener('error',e=>{const b=document.getElementById('boot');if(b)b.textContent="Year in Games couldn't start · "+(e.message||'unknown error')+(e.lineno?' (line '+e.lineno+')':'')});
+</script>
+</head>
+<body>
+<main id="app"><p id="boot" style="text-align:center;padding:60px 20px">Loading…</p></main>
+<nav id="nav"></nav>
+<div id="toast" role="status"></div>
+<script>
+'use strict';
+// On the real site the Worker is already known, and anyone not signed in sees the sign-in screen.
+const HOME=location.hostname==='gameshelf.rtgraves.co.uk';
+const DEFAULT_WORKER=HOME?'https://gameshelf.rtgraves.workers.dev':'';
+const CONSOLES=['NES','SNES','N64','GameCube','Wii','Wii U','Switch','Switch 2','Game Boy','Game Boy Color','Game Boy Advance','DS','3DS','PS1','PS2','PS3','PS4','PS5','PSP','PS Vita','Xbox','Xbox 360','Xbox One','Xbox Series X|S','Mega Drive / Genesis','Master System','Saturn','Dreamcast','Game Gear','Neo Geo','PC','Steam','Steam Deck','Meta Quest','iOS','Android'];
+const DROP_REASONS=['Not for me','Too hard','Lost interest','No time','Buggy'];
+const DROP_PROGRESS={barely:'Barely',halfway:'Halfway',nearly:'Nearly there'};
+const COMPLETIONS=['100%','Platinum','Mythic'],COMP_COLOR={'100%':'#F2B134',Platinum:'#C9D8E6',Mythic:'#B58CFF'};
+const PLAYING_LIMIT=3,UPNEXT_LIMIT=5;
+
+/* ---------- helpers ---------- */
+const $=(s,r=document)=>r.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeImg=u=>typeof u==='string'&&/^data:image\//i.test(u)?u:'';
+const uid=()=>(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)).toUpperCase();
+let toastTimer;
+function toast(m){$('#toast').textContent=m;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').textContent='',4000)}
+const pref=(k,d)=>{try{return localStorage.getItem('yg.'+k)??d}catch{return d}};
+const setPref=(k,v)=>{try{localStorage.setItem('yg.'+k,v)}catch{}};
+const workerURL=()=>pref('worker','')||DEFAULT_WORKER;
+const locked=()=>HOME&&!pref('key','');
+// Dates are plain local days like 2026-03-14, so they never shift with time zones.
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>ymd(new Date());
+const D=s=>{const[y,m,d]=String(s).split('-').map(Number);return new Date(y,(m||1)-1,d||1)};
+const isDate=s=>/^\d{4}-\d{2}-\d{2}$/.test(s||'');
+const dshow=(s,y)=>isDate(s)?D(s).toLocaleDateString('en-GB',y?{day:'numeric',month:'short',year:'numeric'}:{day:'numeric',month:'short'}):'';
+const dn=s=>{const[y,m,d]=s.split('-').map(Number);return Math.round(Date.UTC(y,m-1,d)/864e5)};
+const scoreText=s=>Number.isInteger(s)?String(s):s.toFixed(1);
+const duration=m=>{const h=Math.floor(m/60),n=m%60;return !h&&!n?'–':!n?h+'h':!h?n+'m':h+'h '+n+'m'};
+const initial=t=>(String(t).match(/[\p{L}\p{N}]/u)||['?'])[0].toUpperCase();
+const norm=t=>String(t||'').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
+const clampScore=v=>Math.min(10,Math.max(0,Math.round((+v||0)*2)/2));
+
+/* ---------- storage ---------- */
+let db,recs=[],goals={};
+const done=t=>new Promise((ok,no)=>{t.oncomplete=()=>ok();t.onerror=t.onabort=()=>no(t.error)});
+const req=r=>new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+function openDB(){const r=indexedDB.open('yearingames-web',1);r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('recs',{keyPath:'id'});d.createObjectStore('images');d.createObjectStore('meta');d.createObjectStore('stamps')};r.onblocked=()=>toast('Close other Year in Games tabs');return req(r).then(d=>{d.onversionchange=()=>{d.close();location.reload()};return d})}
+const PREFIX={recs:'yr:',images:'yi:',meta:'ym:'},STORE={yr:'recs',yi:'images',ym:'meta'};
+const kp=k=>k.slice(0,2),kid=k=>k.slice(3);
+// Records when something last changed, in the same transaction as the change itself.
+function stamp(t,key,deleted){const S=t.objectStore('stamps'),r=S.get(key);r.onsuccess=()=>S.put({m:Math.max(Date.now(),(r.result?.m||0)+1),dirty:1,deleted:deleted?1:0},key)}
+const get=(s,k)=>req(db.transaction(s).objectStore(s).get(k));
+async function put(s,v,k){const t=db.transaction([s,'stamps'],'readwrite');k===undefined?t.objectStore(s).put(v):t.objectStore(s).put(v,k);stamp(t,PREFIX[s]+(k===undefined?v.id:k));await done(t);syncSoon()}
+async function del(s,k){const t=db.transaction([s,'stamps'],'readwrite');t.objectStore(s).delete(k);stamp(t,PREFIX[s]+k,true);await done(t);syncSoon()}
+const imgCache=new Map();
+async function image(k){if(!imgCache.has(k))imgCache.set(k,safeImg(await get('images',k)));return imgCache.get(k)}
+async function setImage(k,v){v?await put('images',v,k):await del('images',k);imgCache.delete(k)}
+async function load(){recs=await req(db.transaction('recs').objectStore('recs').getAll());recs.forEach(fix);goals=await get('meta','goals')||{}}
+function fix(r){r.title=String(r.title||'');if(r.t==='game'){r.score=clampScore(r.score);r.minutes=Math.max(0,Math.round(+r.minutes||0));r.console=String(r.console||'');if(!isDate(r.date))r.date=today();if(!isDate(r.started))delete r.started;r.year=+r.year||+r.date.slice(0,4);if(!COMPLETIONS.includes(r.completion))delete r.completion}return r}
+const of=t=>recs.filter(r=>r.t===t);
+const gamesList=()=>of('game');
+const playingList=()=>of('playing').sort((a,b)=>(a.started<b.started?1:-1));
+const upNextList=()=>of('upnext').sort((a,b)=>(a.sortOrder||0)-(b.sortOrder||0)||(a.added<b.added?-1:1));
+const droppedList=()=>of('dropped').sort((a,b)=>(a.droppedDate<b.droppedDate?1:-1));
+async function save(r){await put('recs',r);const i=recs.findIndex(x=>x.id===r.id);i<0?recs.push(fix(r)):recs[i]=fix(r)}
+async function remove(r){await del('recs',r.id);await setImage(r.id);recs=recs.filter(x=>x.id!==r.id)}
+async function saveGoals(){await put('meta',goals,'goals')}
+
+/* ---------- pictures ---------- */
+const loadImg=src=>new Promise((ok,no)=>{const i=new Image;i.onload=()=>ok(i);i.onerror=no;i.src=src});
+const fileURL=f=>new Promise((ok,no)=>{const r=new FileReader;r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(f)});
+async function shrink(src,max,type='image/jpeg'){const i=await loadImg(src),s=Math.min(1,max/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(i.width*s));c.height=Math.max(1,Math.round(i.height*s));c.getContext('2d').drawImage(i,0,0,c.width,c.height);return c.toDataURL(type,.82)}
+const observer=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){observer.unobserve(e.target);hydrate(e.target)}}),{rootMargin:'400px'});
+const triedCovers=new Set();
+async function hydrate(el){let u=await image(el.dataset.cover);const id=el.dataset.imgid;
+ // Covers that came as an IGDB link are fetched once through the Worker, then kept.
+ if(!u&&id&&!triedCovers.has(el.dataset.cover)&&workerURL()&&!locked()){triedCovers.add(el.dataset.cover);try{u=await fetchCover(id);await setImage(el.dataset.cover,u)}catch{}}
+ if(!u)return;const i=new Image;i.alt='';i.src=u;el.replaceChildren(i)}
+const watch=root=>root.querySelectorAll('[data-cover]').forEach(e=>observer.observe(e));
+const coverHTML=r=>`<div class="cover" data-cover="${esc(r.id)}"${r.imgId?` data-imgid="${esc(r.imgId)}"`:''}>${esc(initial(r.title))}</div>`;
+const fetchCover=async id=>shrink(await fileURL(await(await worker('/image/'+encodeURIComponent(id))).blob()),600);
+const imgIdOf=u=>String(u||'').match(/\/t_[a-z_0-9]+\/([A-Za-z0-9_-]+)\.(?:jpg|png)/)?.[1];
+
+/* ---------- XP, levels, achievements and challenges (same rules as the iPhone app) ---------- */
+const HANDHELD=['game boy','gameboy','gba','nintendo ds','3ds','psp','vita','switch lite','steam deck','game gear','lynx','n-gage'];
+const isHandheld=c=>{const n=String(c).toLowerCase();return HANDHELD.some(w=>n.includes(w))};
+const genreSet=l=>{const s=new Set();for(const g of l)for(const p of String(g.genres||'').split(','))if(p.trim())s.add(p.trim());return s};
+const weekOf=s=>{const n=dn(s);return n-((new Date(n*864e5).getUTCDay()+6)%7)};
+const daysToFinish=g=>g.started?Math.max(1,dn(g.date)-dn(g.started)+1):null;
+function weekRuns(games){const w=[...new Set(games.map(g=>weekOf(g.date)))].sort((a,b)=>a-b);let best=0,cur=0,prev=null;for(const x of w){cur=prev!==null&&x-prev>=6&&x-prev<=8?cur+1:1;best=Math.max(best,cur);prev=x}return best}
+function ctx(now=today()){const games=gamesList(),byYear=new Map();
+ for(const g of games){if(!byYear.has(g.year))byYear.set(g.year,[]);byYear.get(g.year).push(g)}
+ for(const y of Object.keys(goals))if(!byYear.has(+y))byYear.set(+y,[]);
+ const years=[...byYear].map(([year,list])=>({year,goal:goals[year]||null,games:list})),ym=now.slice(0,7),ny=+now.slice(0,4);
+ const monthGames=games.filter(g=>g.date.slice(0,7)===ym),thisYear=years.find(y=>y.year===ny);
+ const started=games.filter(g=>g.started&&g.started.slice(0,7)===ym).length+playingList().filter(p=>(p.started||'').slice(0,7)===ym).length;
+ return{years,games,upNext:upNextList(),playing:playingList(),claims:of('claim'),lastCopy:+pref('lastCopy',0),now,
+  genres:genreSet(games),consoles:new Set(games.map(g=>g.console).filter(Boolean)),decades:new Set(games.map(g=>g.releaseYear).filter(Boolean).map(y=>Math.floor(y/10))),
+  maxInYear:Math.max(0,...years.map(y=>y.games.length)),monthsInYear:Math.max(0,...years.map(y=>new Set(y.games.map(g=>g.date.slice(5,7))).size)),
+  longestRunWeeks:weekRuns(games),totalMinutes:games.reduce((n,g)=>n+g.minutes,0),tens:games.filter(g=>g.score>=10).length,trophies:games.filter(g=>g.completion).length,
+  maxMinutes:Math.max(0,...games.map(g=>g.minutes)),lowScores:games.filter(g=>g.score<=5).length,handheldCount:games.filter(g=>isHandheld(g.console)).length,
+  monthGames,yearGames:thisYear?.games||[],yearGoal:thisYear?.goal||null,startedThisMonth:started}}
+const gameXP=g=>100+Math.round(g.score*10)+Math.min(100,Math.floor(g.minutes/60))+(g.completion==='Mythic'?400:g.completion==='Platinum'?250:g.completion?150:0);
+const cum=l=>l<=1?0:200*(l-1)+20*l*(l-1);
+function levelInfo(xp){let l=1;while(cum(l+1)<=xp)l++;const into=xp-cum(l),next=cum(l+1)-cum(l);return{level:l,into,next,progress:next?into/next:0,toNext:next-into}}
+const TITLES=[[1,'Rookie'],[5,'Button Masher'],[10,'Completionist'],[15,'Veteran'],[20,'Legend'],[30,'Mythic'],[45,'Grandmaster'],[60,'Overlord'],[75,'Final Boss'],[90,'Eternal'],[100,'Game Over']];
+function rankTitle(l){let n=TITLES[0][1];for(const[m,t]of TITLES)if(l>=m)n=t;const s=l>=110?Math.floor((l-100)/10):0;return !s?n:s<=5?n+' '+'★'.repeat(s):n+' ★×'+s}
+const A=(id,name,detail,xp,icon,target,value)=>({id,name,detail,xp,icon,target,value});
+const ACHIEVEMENTS=[
+ A('first_game','First Game','Log your first finished game.',100,'🎮',1,c=>c.games.length),
+ A('ten_games','Getting Started','Finish 10 games.',150,'🎮',10,c=>c.games.length),
+ A('fifty_games','Half Century','Finish 50 games.',200,'🎮',50,c=>c.games.length),
+ A('centurion','Centurion','Finish 100 games.',300,'🎮',100,c=>c.games.length),
+ A('double_digits','Double Digits','Finish 10 games in one year.',200,'🔟',10,c=>c.maxInYear),
+ A('quarter_century','Quarter Century','Finish 25 games in one year.',400,'2️⃣5️⃣',25,c=>c.maxInYear),
+ A('goal_getter','Goal Getter','Hit a yearly game goal.',250,'🏁',1,c=>c.years.filter(y=>y.goal>0&&y.games.length>=y.goal).length),
+ A('perfect_ten','Perfect Ten','Give a game 10 out of 10.',100,'⭐',1,c=>c.tens),
+ A('ten_tens','Ten Tens','Give ten games 10 out of 10.',300,'🌟',10,c=>c.tens),
+ A('honest_critic','Honest Critic','Score a game 5 or lower.',100,'👎',1,c=>c.lowScores),
+ A('club_100','100% Club','Mark a game 100%.',150,'🏆',1,c=>c.games.filter(g=>g.completion==='100%').length),
+ A('silver_lining','Silver Lining','Earn your first Platinum.',200,'🥈',1,c=>c.games.filter(g=>g.completion==='Platinum').length),
+ A('mythic_moment','Mythic Moment','Earn your first Mythic.',300,'💎',1,c=>c.games.filter(g=>g.completion==='Mythic').length),
+ A('trophy_hunter','Trophy Hunter','Earn 5 trophies.',250,'🏅',5,c=>c.trophies),
+ A('trophy_case','Trophy Case','Earn 15 trophies.',400,'🏅',15,c=>c.trophies),
+ A('speedrunner','Speedrunner','Finish a game in one day.',150,'⚡',1,c=>c.games.filter(g=>daysToFinish(g)===1).length),
+ A('marathon','Marathon','Finish a game that took 50+ hours.',200,'🏃',50,c=>Math.floor(c.maxMinutes/60)),
+ A('hundred_hours','Hundred Hours','Play 100 hours in total.',150,'🕐',100,c=>Math.floor(c.totalMinutes/60)),
+ A('thousand_hours','Thousand Hours','Play 1,000 hours in total.',500,'⏳',1000,c=>Math.floor(c.totalMinutes/60)),
+ A('genre_explorer','Genre Explorer','Finish games in 5 genres.',150,'🧭',5,c=>c.genres.size),
+ A('genre_master','Genre Master','Finish games in 10 genres.',300,'🗺️',10,c=>c.genres.size),
+ A('console_collector','Console Collector','Finish games on 5 consoles.',150,'📺',5,c=>c.consoles.size),
+ A('console_hoarder','Console Hoarder','Finish games on 10 consoles.',300,'🖥️',10,c=>c.consoles.size),
+ A('time_traveller','Time Traveller','Finish games from 4 different decades.',250,'🕰️',4,c=>c.decades.size),
+ A('old_school','Old School','Finish a game released before 1995.',150,'👾',1,c=>c.games.filter(g=>(g.releaseYear||9999)<1995).length),
+ A('handheld_hero','Handheld Hero','Finish 5 games on handhelds.',150,'📱',5,c=>c.handheldCount),
+ A('four_week_run','Four Week Run','Finish a game in 4 weeks in a row.',200,'🔥',4,c=>c.longestRunWeeks),
+ A('year_round','Year Round','Finish a game in every month of one year.',400,'📅',12,c=>c.monthsInYear)];
+const achValue=(a,c)=>Math.min(a.value(c),a.target),unlocked=(a,c)=>a.value(c)>=a.target;
+const cnt=(n,t)=>({current:Math.min(n,t),target:t});
+const M=(id,title,detail,xp,cat,progress,eligible=()=>true)=>({id,title,detail,xp,cat,scope:'month',progress,eligible});
+const Y=(id,title,detail,xp,progress,eligible=()=>true)=>({id,title,detail,xp,cat:'year',scope:'year',progress,eligible});
+const MONTHLY=[
+ M('double_up','Double up','Finish 2 games this month.',80,'volume',c=>cnt(c.monthGames.length,2)),
+ M('triple_play','Triple play','Finish 3 games this month.',150,'volume',c=>cnt(c.monthGames.length,3)),
+ M('hot_streak','Hot streak','Finish a game in 3 different weeks.',120,'volume',c=>cnt(new Set(c.monthGames.map(g=>weekOf(g.date))).size,3)),
+ M('quick_win','Quick win','Finish a game in 3 days or fewer.',100,'volume',c=>cnt(c.monthGames.filter(g=>(daysToFinish(g)??99)<=3).length,1)),
+ M('long_haul','Long haul','Finish a game that took 30+ hours.',150,'volume',c=>cnt(c.monthGames.filter(g=>g.minutes>=1800).length,1)),
+ M('console_hopper','Console hopper','Finish games on 2 different consoles.',100,'variety',c=>cnt(new Set(c.monthGames.map(g=>g.console).filter(Boolean)).size,2)),
+ M('genre_switch','Genre switch','Finish games in 2 different genres.',100,'variety',c=>cnt(genreSet(c.monthGames).size,2)),
+ M('old_school_month','Old school','Finish a game released before 2005.',120,'variety',c=>cnt(c.monthGames.filter(g=>(g.releaseYear||9999)<2005).length,1)),
+ M('new_release','New release','Finish a game released this year.',100,'variety',c=>cnt(c.monthGames.filter(g=>g.releaseYear===+c.now.slice(0,4)).length,1)),
+ M('handheld_month','Handheld hero','Finish a game on a handheld.',100,'variety',c=>cnt(c.monthGames.filter(g=>isHandheld(g.console)).length,1)),
+ M('time_traveller_month','Time traveller','Finish games from 2 different decades.',120,'variety',c=>cnt(new Set(c.monthGames.map(g=>g.releaseYear).filter(Boolean).map(y=>Math.floor(y/10))).size,2)),
+ M('from_queue','Straight from the queue','Start and finish a game from Up next.',100,'queue',c=>cnt(c.monthGames.filter(g=>g.fromQueue).length,1),c=>c.upNext.length>0),
+ M('top_shelf','Top shelf','Finish a game and score it 9 or higher.',100,'quality',c=>cnt(c.monthGames.filter(g=>g.score>=9).length,1)),
+ M('trophy_time','Trophy time','Earn a 100%, Platinum or Mythic.',200,'quality',c=>cnt(c.monthGames.filter(g=>g.completion).length,1)),
+ M('honest_critic_month','Honest critic','Score a game 6 or lower.',60,'quality',c=>cnt(c.monthGames.filter(g=>g.score<=6).length,1)),
+ M('full_set','Full set','Log the time to finish on every game this month.',80,'quality',c=>({current:c.monthGames.filter(g=>g.minutes>0).length,target:Math.max(1,c.monthGames.length)}),c=>c.monthGames.length>0),
+ M('fresh_start','Fresh start','Start a new game.',50,'habit',c=>cnt(c.startedThisMonth,1)),
+ M('back_it_up','Back it up','Save a backup copy.',50,'habit',c=>({current:c.lastCopy>0&&ymd(new Date(c.lastCopy)).slice(0,7)===c.now.slice(0,7)?1:0,target:1}))];
+const YEARLY=[
+ Y('y_goal','Goal getter','Hit your yearly game goal.',500,c=>{const g=Math.max(1,c.yearGoal||1);return{current:Math.min(c.yearGames.length,g),target:g}},c=>(c.yearGoal||0)>0),
+ Y('y_explorer','Explorer','Finish games in 10 different genres.',300,c=>cnt(genreSet(c.yearGames).size,10)),
+ Y('y_trophies','Trophy case','Earn 3 trophies.',400,c=>cnt(c.yearGames.filter(g=>g.completion).length,3)),
+ Y('y_everywhere','Everything everywhere','Finish games on 5 different consoles.',300,c=>cnt(new Set(c.yearGames.map(g=>g.console).filter(Boolean)).size,5)),
+ Y('y_tens','Perfect ten','Give out three 10/10 scores.',250,c=>cnt(c.yearGames.filter(g=>g.score>=10).length,3))];
+const isComplete=(d,c)=>{const p=d.progress(c);return p.current>=p.target};
+function rng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function pick(eligible,c,seed){let open=eligible.filter(d=>!isComplete(d,c));if(open.length<3)open=eligible;const r=rng(seed),a=[...open];
+ for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
+ const chosen=[],cats=new Set();for(const d of a)if(!cats.has(d.cat)){chosen.push(d);cats.add(d.cat);if(chosen.length===3)break}
+ if(chosen.length<3)for(const d of a)if(!chosen.includes(d)){chosen.push(d);if(chosen.length===3)break}return chosen}
+// This month's three challenges, chosen once and then kept for the month.
+function monthPicks(c){const key=c.now.slice(0,7),stored=recs.find(r=>r.t==='month'&&r.monthKey===key);
+ if(stored){const found=stored.ids.split(',').map(i=>MONTHLY.find(d=>d.id===i)).filter(Boolean);if(found.length&&found.length===stored.ids.split(',').length)return{defs:found}}
+ return{defs:pick(MONTHLY.filter(d=>d.eligible(c)),c,+c.now.slice(0,4)*100+ +c.now.slice(5,7)),fresh:true}}
+const yearPicks=c=>YEARLY.filter(d=>d.eligible(c));
+const claimKey=(d,now)=>(d.scope==='month'?now.slice(0,7):now.slice(0,4))+'|'+d.id;
+function totals(c){const g=c.games.reduce((n,x)=>n+gameXP(x),0)+50*c.consoles.size,a=ACHIEVEMENTS.filter(x=>unlocked(x,c)).reduce((n,x)=>n+x.xp,0),ch=c.claims.reduce((n,x)=>n+(+x.xp||0),0);return{games:g,achievements:a,challenges:ch,total:g+a+ch}}
+// Records any challenge that is now complete, so its XP never disappears.
+let claiming=false;
+async function syncClaims(){if(claiming||!db)return;claiming=true;try{const c=ctx(),m=monthPicks(c);
+ if(m.fresh&&m.defs.length){await save({id:'month:'+c.now.slice(0,7),t:'month',monthKey:c.now.slice(0,7),ids:m.defs.map(d=>d.id).join(',')})}
+ const have=new Set(of('claim').map(r=>r.key));let added=false;
+ for(const d of [...m.defs,...yearPicks(c)])if(isComplete(d,c)){const key=claimKey(d,c.now);if(!have.has(key)){await save({id:'claim:'+key,t:'claim',key,xp:d.xp,date:c.now});toast(`Challenge complete: ${d.title} +${d.xp} XP`);added=true}}
+ if(added)render()}finally{claiming=false}}
+
+/* ---------- IGDB through your Worker ---------- */
+async function worker(path,body,method){const url=workerURL().replace(/\/+$/,'');if(!url)throw new Error('Add your Worker in Settings');let r;try{r=await fetch(url+path,{method:method||(body===undefined?'GET':'POST'),headers:{'X-Auth-Token':pref('key','')},body,cache:'no-store'})}catch{throw new Error("Couldn't reach the Worker")}
+ if(!r.ok)throw Object.assign(new Error(r.status===401?(pref('session','')?'Signed out. Sign in again':'Access key not accepted'):r.status===501?'No database connected to the Worker':r.status===429?'Daily or rate limit reached':'Worker error ('+r.status+')'),{status:r.status});return r}
+const igdb=async(e,q)=>(await worker('/'+e,q)).json();
+const GAME_FIELDS='name,summary,first_release_date,cover.image_id,platforms.name,genres.name,involved_companies.developer,involved_companies.company.name';
+const quote=q=>q.replace(/\\/g,'\\\\').replace(/"/g,'\\"');
+const shape=x=>({igdbID:x.id,title:x.name,releaseYear:x.first_release_date?new Date(x.first_release_date*1000).getUTCFullYear():undefined,imgId:x.cover?.image_id,
+ platforms:(x.platforms||[]).map(p=>p.name),developer:(x.involved_companies||[]).find(c=>c.developer)?.company?.name,genres:(x.genres||[]).map(g=>g.name).join(', ')||undefined,summary:x.summary});
+// Like the iPhone app: a normal search, then alternative titles (such as Japanese names) if that finds little.
+async function searchGames(text){const q=quote(text.trim()),found=await igdb('games',`search "${q}"; fields ${GAME_FIELDS}; limit 20;`);
+ if(found.length<5){try{const alts=await igdb('alternative_names',`fields game; where name ~ *"${q}"*; limit 10;`),ids=[...new Set(alts.map(a=>Number(a.game)).filter(n=>n>0))].filter(id=>!found.some(f=>f.id===id));
+  if(ids.length)found.push(...await igdb('games',`fields ${GAME_FIELDS}; where id = (${ids.join(',')}); limit 10;`))}catch{}}
+ return found.map(shape)}
+// A search box with results. Picking one calls onPick with the game details and a cover (if IGDB has one).
+function lookup(box,input,onPick){const q=input.value.trim();if(!q)return toast('Type a title first');box.innerHTML='<div class="row dim">Searching…</div>';
+ searchGames(q).then(list=>{box.innerHTML=list.length?'':'<div class="row dim">No results</div>';
+  for(const x of list){const b=document.createElement('button');b.type='button';b.className='row';b.innerHTML=`<span class="grow"><b>${esc(x.title)}</b><span class="dim">${esc([x.releaseYear,x.platforms.slice(0,4).join(', ')].filter(Boolean).join(' · '))}</span></span>`;
+   b.onclick=async()=>{box.innerHTML='<div class="row dim">Getting cover…</div>';let cover='';if(x.imgId)try{cover=await fetchCover(x.imgId)}catch{toast("Couldn't download the cover")}box.innerHTML='';onPick(x,cover)};box.append(b)}}).catch(e=>{box.innerHTML='';toast(e.message)})}
+
+/* ---------- sync through your Worker: newest change wins ---------- */
+const PART=500000;
+const syncOn=()=>pref('sync','')==='1'&&!!workerURL();
+let syncing=null,syncTimer,syncState='',needsRender=false,again=false;
+function syncSoon(){if(!syncOn())return;clearTimeout(syncTimer);syncTimer=setTimeout(syncNow,2000)}
+function showSync(s){syncState=s;const e=$('#syncstate');if(e)e.textContent=s;showCounts()}
+function syncNow(){if(!syncOn())return Promise.resolve();if(syncing){again=true;return syncing}
+ syncing=(async()=>{try{showSync('Syncing…');let rounds=0;do{again=false;await adopt();await pull();await push()}while(again&&++rounds<4);setPref('synced',Date.now());showSync(syncedText())}catch(e){if(e.status===401&&pref('session','')){setPref('session','');setPref('key','');setPref('sync','');needsRender=false;closeAll();render()}showSync(e.message||'Sync failed')}finally{syncing=null;refresh()}})();return syncing}
+const syncedText=()=>{const t=+pref('synced',0);return t?'Synced '+new Date(t).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):''};
+// Redraw after changes arrive, but never underneath an open card or while you're typing.
+function refresh(){if(!needsRender||document.querySelector('dialog')||/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)||route()[0]==='settings')return;needsRender=false;const y=scrollY;render();scrollTo(0,y)}
+const keysOf=s=>req(db.transaction(s).objectStore(s).getAllKeys());
+// Anything saved before sync existed gets the oldest possible stamp, so it never overrules a real edit.
+async function adopt(){const known=new Set(await keysOf('stamps')),missing=[];for(const[p,s]of Object.entries(STORE))for(const k of await keysOf(s))if(!known.has(p+':'+k))missing.push(p+':'+k);
+ if(!missing.length)return;const t=db.transaction('stamps','readwrite');for(const k of missing)t.objectStore('stamps').put({m:1,dirty:1,deleted:0},k);await done(t)}
+async function pull(){for(;;){const{changes}=await(await worker('/sync/changes?prefix=y&since='+Number(pref('cursor',0)))).json();if(!changes.length)return;let n=0;
+ for(const c of changes){await applyChange(c);setPref('cursor',c.seq);if(++n%20===0){showSync(`Downloading ${n} of ${changes.length}`);refresh()}}}}
+const wanted=(s,c)=>!s||!(s.m===c.mtime&&(!s.dirty||c.mtime>1))&&!(s.dirty&&s.m>c.mtime);
+async function applyChange(c){const p=kp(c.k),store=STORE[p],id=kid(c.k);if(!store||!wanted(await get('stamps',c.k),c))return;
+ let value;if(!c.deleted){let text='';for(let n=0;n<c.parts;n++){let r;try{r=await worker(`/sync/item?k=${encodeURIComponent(c.k)}&ver=${encodeURIComponent(c.ver)}&n=${n}`)}catch(e){if(e.status===404)return;throw e}text+=await r.text()}value=JSON.parse(text)}
+ const t=db.transaction([store,'stamps'],'readwrite'),S=t.objectStore('stamps'),r=S.get(c.k);
+ r.onsuccess=()=>{if(!wanted(r.result,c))return;const Dd=t.objectStore(store);if(c.deleted)Dd.delete(id);else p==='yr'?Dd.put(value):Dd.put(value,id);S.put({m:c.mtime,dirty:0,deleted:c.deleted},c.k)};
+ await done(t);
+ if(p==='yi'){imgCache.delete(id)}else if(p==='yr'){const i=recs.findIndex(g=>g.id===id),g=await get('recs',id);if(g){fix(g);i<0?recs.push(g):recs[i]=g}else if(i>=0)recs.splice(i,1)}else goals=await get('meta','goals')||{};
+ needsRender=true}
+async function push(){const t=db.transaction('stamps'),S=t.objectStore('stamps');const[keys,vals]=await Promise.all([req(S.getAllKeys()),req(S.getAll())]);
+ // Records first, so another device sees your games before the covers finish.
+ const queue=keys.map((k,i)=>[k,vals[i]]).filter(x=>x[1].dirty).sort((a,b)=>['yr','ym','yi'].indexOf(kp(a[0]))-['yr','ym','yi'].indexOf(kp(b[0])));
+ let n=0,fatal=null,bad=0,last=null,inRow=0;const total=queue.length;
+ // One item that won't upload mustn't hold back the rest. Sign-in trouble, or failure after failure, stops the run.
+ const run=async()=>{while(queue.length&&!fatal){const[k,s]=queue.shift();try{await pushOne(k,s);inRow=0;showSync(`Uploading ${++n} of ${total}`)}catch(e){bad++;last=e;if(e.status===401||e.status===501||++inRow>=8)fatal=e}}};
+ await Promise.all([run(),run(),run()]);if(fatal)throw fatal;if(bad)throw new Error(`${bad} ${bad===1?'item':'items'} didn't upload: ${last.message}`)}
+// What this device holds, so two devices can be compared at a glance.
+async function showCounts(){const e=$('#counts');if(!e)return;const[pictures,stamps]=await Promise.all([keysOf('images'),req(db.transaction('stamps').objectStore('stamps').getAll())]),waiting=syncOn()?stamps.filter(s=>s.dirty).length:0;e.textContent=`${gamesList().length} games · ${pictures.length} covers${waiting?' · '+waiting+' waiting to upload':''}`}
+function split(text){const out=[];for(let i=0;i<text.length;){let end=Math.min(text.length,i+PART);const c=text.charCodeAt(end-1);if(end<text.length&&c>=0xd800&&c<=0xdbff)end--;out.push(text.slice(i,end));i=end}return out}
+async function pushOne(k,s){const value=s.deleted?undefined:await get(STORE[kp(k)],kid(k)),deleted=value===undefined,parts=deleted?[]:split(JSON.stringify(value)),ver=s.m.toString(36)+'-'+Math.random().toString(36).slice(2,10);
+ for(let n=0;n<Math.max(1,parts.length);n++){const r=await(await worker(`/sync/item?k=${encodeURIComponent(k)}&ver=${ver}&n=${n}&parts=${parts.length}&mtime=${s.m}&deleted=${deleted?1:0}`,parts[n]||'','PUT')).json();// An untouched old record loses to the copy already there: leave it marked so the next pull replaces it.
+  if(r.stale){if(s.m===1){again=true;return}break}}
+ const t=db.transaction('stamps','readwrite'),S=t.objectStore('stamps'),r=S.get(k);r.onsuccess=()=>{if(r.result?.m===s.m)S.put({...r.result,dirty:0},k)};await done(t)}
+// Joining a Worker: what's already synced wins, anything only on this device is added, and nothing is deleted there.
+async function resetSync(){const t=db.transaction('stamps','readwrite'),r=t.objectStore('stamps').openCursor();r.onsuccess=()=>{const c=r.result;if(c){c.value.deleted?c.delete():c.update({m:1,dirty:1,deleted:0});c.continue()}};await done(t);setPref('cursor',0);setPref('synced',0)}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncNow()});
+addEventListener('online',()=>syncNow());
+setInterval(()=>{if(!document.hidden){syncNow();refresh()}},60000);
+
+/* ---------- passkey sign-in ---------- */
+const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const unb64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+const post=async(path,body)=>(await worker(path,JSON.stringify(body||{}))).json();
+async function addPasskey(){const{challenge}=await post('/auth/register-options');
+ const c=await navigator.credentials.create({publicKey:{challenge:unb64(challenge),rp:{name:'Year in Games'},user:{id:new TextEncoder().encode('yearingames-owner'),name:'Year in Games',displayName:'Year in Games'},pubKeyCredParams:[{type:'public-key',alg:-7}],authenticatorSelection:{residentKey:'required',userVerification:'required'}}});
+ const r=c.response;return(await post('/auth/register',{id:c.id,clientData:b64(r.clientDataJSON),authData:b64(r.getAuthenticatorData()),publicKey:b64(r.getPublicKey())})).token}
+async function passkeySignIn(){const{challenge}=await post('/auth/login-options');
+ const c=await navigator.credentials.get({publicKey:{challenge:unb64(challenge),userVerification:'required'}}),r=c.response;
+ return(await post('/auth/login',{id:c.id,clientData:b64(r.clientDataJSON),authData:b64(r.authenticatorData),signature:b64(r.signature)})).token}
+async function connectSync(url){if(url!==pref('syncUrl','')){await resetSync();setPref('syncUrl',url)}setPref('sync','1');render();await syncNow()}
+// After a passkey sign-in the device keeps a 90-day session instead of the access key.
+async function usePasskey(add){let url=($('#wurl')?.value??workerURL()).trim().replace(/\/+$/,'');if(url&&!/^https?:\/\//i.test(url))url='https://'+url;if(!url)return toast('Enter the Worker URL');
+ const typed=($('#wkey')?.value||'').trim();if(add&&!typed)return toast('Enter the access key');
+ if(!window.PublicKeyCredential)return toast("Passkeys aren't available in this browser");
+ if(syncing)await syncing;setPref('worker',url);if(add)setPref('key',typed);
+ try{const token=await(add?addPasskey():passkeySignIn());setPref('key',token);setPref('session','1');await connectSync(url);toast('Signed in')}
+ catch(e){showSync(e.name==='NotAllowedError'?'Passkey cancelled':e.status===401?(add?'Access key not accepted':'Passkey not accepted'):e.message)}}
+async function signOut(){if(syncing)await syncing;if(pref('session',''))await post('/auth/signout').catch(()=>{});setPref('key','');setPref('session','');setPref('sync','');syncState='';render()}
+
+/* ---------- big backups: read in pieces, with pictures shrunk on the way in ---------- */
+const BIG=160000;
+async function compact(src,max=700){if(!safeImg(src)||src.length<=BIG)return src;try{
+ const i=await loadImg(src),k=Math.min(1,max/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(i.width*k));c.height=Math.max(1,Math.round(i.height*k));
+ c.getContext('2d').drawImage(i,0,0,c.width,c.height);const out=c.toDataURL('image/jpeg',.8);c.width=c.height=0;i.src='';return out.length<src.length&&out.length>100?out:src}catch{return src}}
+async function compactDeep(v){if(typeof v==='string')return v.startsWith('data:image/')?compact(v):v;if(v&&typeof v==='object')for(const k of Object.keys(v))v[k]=await compactDeep(v[k]);return v}
+// Splits the file into one small piece of JSON per game, so the whole thing is never in memory at once.
+async function readBackup(file,progress=()=>{},step=4<<20){const out={},decoder=new TextDecoder();let depth=0,inString=false,slashes=0,pieces=[],top=null;
+ for(let at=0;at<file.size;at+=step){const text=decoder.decode(await file.slice(at,at+step).arrayBuffer(),{stream:at+step<file.size}),found=[],marks=/["{}\[\],]/g;let from=0,pos=0;
+  const take=end=>{pieces.push(text.slice(from,end));const t=pieces.join('').trim();pieces=[];from=end+1;return t};
+  while(pos<text.length){if(inString){const q=text.indexOf('"',pos),end=q<0?text.length:q;let n=0;while(end-1-n>=pos&&text[end-1-n]==='\\')n++;if(end-n===pos)n+=slashes;
+     if(q<0){slashes=n;break}slashes=0;pos=q+1;if(n%2===0)inString=false;continue}
+   marks.lastIndex=pos;const m=marks.exec(text);if(!m)break;const ch=m[0],i=m.index;pos=i+1;
+   if(ch==='"'){inString=true;slashes=0}
+   else if(ch==='{'||ch==='['){depth++;if(depth===1)from=i+1;else if(depth===2){const key=JSON.parse(take(i).replace(/:\s*$/,''));top={key,array:ch==='['};out[key]=top.array?[]:{}}}
+   else if(ch===','){if(depth===2){const t=take(i);if(t)found.push([top,t])}else if(depth===1){const t=take(i);if(t)Object.assign(out,JSON.parse('{'+t+'}'))}}
+   else{if(depth===2){const t=take(i);if(t)found.push([top,t]);top=null}else if(depth===1){const t=take(i);if(t)Object.assign(out,JSON.parse('{'+t+'}'))}depth--}}
+  if(depth>0&&from<text.length)pieces.push(text.slice(from));
+  for(const[c,t]of found){if(c.array)out[c.key].push(await compactDeep(JSON.parse(t)));else Object.assign(out[c.key],await compactDeep(JSON.parse('{'+t+'}')))}
+  await progress(Math.min(100,Math.round((at+step)/file.size*100)))}
+ if(depth!==0||inString)throw new Error('The file is incomplete');return out}
+async function shrinkStored(){const d=sheet('Shrink covers','<p id="importstate" role="status" style="text-align:center;padding:20px 0"></p>'),say=m=>{const e=$('#importstate',d);if(e)e.textContent=m};
+ try{if(syncing)await syncing;const keys=await keysOf('images');let before=0,after=0,n=0;
+  for(const k of keys){const v=await get('images',k),small=await compact(v);before+=v.length;after+=small.length;if(small!==v)await setImage(k,small);if(++n%10===0)say(`${n} of ${keys.length}`)}
+  say(`Done. Covers went from ${Math.round(before/1048576)} MB to ${Math.round(after/1048576)} MB.`);render();syncSoon()}catch(e){say('Stopped: '+(e?.message||e))}}
+
+/* ---------- backup: JSON with everything, or the CSV the iPhone app already makes ---------- */
+function parseCSV(text){const rows=[];let row=[],cell='',q=false;text=text.replace(/^﻿/,'');
+ for(let i=0;i<text.length;i++){const c=text[i];
+  if(q){if(c==='"'){if(text[i+1]==='"'){cell+='"';i++}else q=false}else cell+=c}
+  else if(c==='"')q=true;else if(c===','){row.push(cell);cell=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&text[i+1]==='\n')i++;row.push(cell);cell='';if(row.some(x=>x.trim()))rows.push(row);row=[]}else cell+=c}
+ row.push(cell);if(row.some(x=>x.trim()))rows.push(row);return rows}
+function fromCSV(text){const rows=parseCSV(text),head=(rows.shift()||[]).map(h=>h.trim().toLowerCase()),col=n=>head.indexOf(n);
+ if(col('title')<0||col('date finished')<0)throw new Error("That doesn't look like a Year in Games CSV");
+ const games=[];for(const r of rows){const g=k=>(r[col(k)]||'').trim(),date=g('date finished');if(!g('title')||!isDate(date))continue;
+  games.push({year:+g('year')||+date.slice(0,4),title:g('title'),console:g('console'),score:parseFloat(g('score'))||0,minutes:parseInt(g('time (minutes)'),10)||0,date,started:isDate(g('date started'))?g('date started'):undefined,developer:g('developer')||undefined,genres:g('genres')||undefined,completion:g('completion')||undefined})}
+ return{games}}
+const gameKey=g=>[norm(g.title),g.date,norm(g.console)].join('|');
+// Turns one item from a backup into a record. Backups from the iPhone app and from this site use the same names.
+function toRec(kind,x){const base={id:uid(),title:String(x.title||'').trim()};if(!base.title)return null;const o=k=>x[k]===null||x[k]===''?undefined:x[k];
+ const info={igdbID:o('igdbID'),releaseYear:o('releaseYear'),developer:o('developer'),genres:o('genres'),imgId:o('imgId')||imgIdOf(x.coverURL)};
+ if(kind==='games')return fix({...base,...info,t:'game',year:+x.year||+String(x.date).slice(0,4),console:x.console,score:x.score,minutes:x.minutes,date:x.date,started:o('started'),completion:o('completion'),summary:o('summary'),fromQueue:x.fromQueue||undefined});
+ if(kind==='playing')return{...base,...info,t:'playing',console:String(x.console||''),started:isDate(x.started)?x.started:today(),summary:o('summary'),fromQueue:x.fromQueue||undefined};
+ if(kind==='upNext')return{...base,...info,t:'upnext',added:isDate(x.added)?x.added:today(),sortOrder:+x.sortOrder||0,console:o('console'),platforms:Array.isArray(x.platforms)?x.platforms.join('|'):String(x.platforms||'')};
+ if(kind==='dropped')return{...base,...info,t:'dropped',console:String(x.console||''),yearStarted:+x.yearStarted||+String(x.droppedDate||today()).slice(0,4),droppedDate:isDate(x.droppedDate)?x.droppedDate:today(),reason:o('reason'),progress:o('progress'),quickWin:!!x.quickWin};
+ return null}
+const sameRec=(a,b)=>a.t===b.t&&norm(a.title)===norm(b.title)&&(a.t==='game'?a.date===b.date&&norm(a.console)===norm(b.console):true);
+async function importBackup(data,progress=()=>{}){
+ if(!data||!(data.games||data.playing||data.upNext||data.dropped||data.years))throw new Error('Not a Year in Games backup');
+ const ops=[],have=recs.slice(),existingImages=new Set(await keysOf('images'));let count=0,restored=0;
+ const kinds=[['games','game'],['playing','playing'],['upNext','upnext'],['dropped','dropped']];
+ for(const[kind,t]of kinds)for(const x of data[kind]||[]){const rec=toRec(kind,x);if(!rec)continue;const cover=safeImg(x.cover),twin=have.find(r=>sameRec(r,rec));
+  if(twin){if(cover&&!existingImages.has(twin.id)){ops.push(['images',cover,twin.id]);restored++}continue}
+  have.push(rec);ops.push(['recs',rec]);count++;if(cover)ops.push(['images',cover,rec.id])}
+ for(const c of data.claims||[])if(c.key&&!have.some(r=>r.t==='claim'&&r.key===c.key)){const r={id:'claim:'+c.key,t:'claim',key:String(c.key),xp:+c.xp||0,date:isDate(c.date)?c.date:today()};have.push(r);ops.push(['recs',r])}
+ for(const m of data.months||[])if(m.monthKey&&m.ids&&!have.some(r=>r.t==='month'&&r.monthKey===m.monthKey)){const r={id:'month:'+m.monthKey,t:'month',monthKey:String(m.monthKey),ids:String(m.ids)};have.push(r);ops.push(['recs',r])}
+ const g2={...goals};for(const y of data.years||[])if(y.goal>0&&!g2[y.year])g2[y.year]=+y.goal;if(JSON.stringify(g2)!==JSON.stringify(goals))ops.push(['meta',g2,'goals']);
+ // Saved in small batches, which a phone copes with far better. Running an import again picks up anything left over.
+ const size=v=>typeof v==='string'?v.length:2000;
+ for(let i=0;i<ops.length;){const t=db.transaction(['recs','images','meta','stamps'],'readwrite'),finished=done(t);let bytes=0,n=0;
+  while(i<ops.length&&n<25&&bytes<4e6){const[s,v,k]=ops[i++];k===undefined?t.objectStore(s).put(v):t.objectStore(s).put(v,k);stamp(t,PREFIX[s]+(k===undefined?v.id:k));bytes+=size(v);n++}
+  await finished;progress(`Saving ${i} of ${ops.length}`)}
+ imgCache.clear();await load();syncSoon();syncClaims();return{count,restored}}
+async function buildBackup(){const out={app:'yearingames',version:1,exported:new Date().toISOString().replace(/\.\d+Z/,'Z'),years:Object.entries(goals).map(([year,goal])=>({year:+year,goal})),games:[],playing:[],upNext:[],dropped:[],claims:[],months:[]};
+ const slot={game:'games',playing:'playing',upnext:'upNext',dropped:'dropped'};
+ for(const r of recs){const k=slot[r.t];if(k){const{id,t,...rest}=r,cover=await get('images',id);out[k].push(cover?{...rest,cover}:rest)}else if(r.t==='claim')out.claims.push({key:r.key,xp:r.xp,date:r.date});else if(r.t==='month')out.months.push({monthKey:r.monthKey,ids:r.ids})}
+ return out}
+async function exportBackup(){const file=new File([JSON.stringify(await buildBackup())],`year-in-games-backup-${today()}.json`,{type:'application/json'});setPref('lastCopy',Date.now());syncClaims();
+ if(navigator.canShare?.({files:[file]})&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({files:[file]});return}catch(e){if(e.name==='AbortError')return}}
+ const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
+function exportCSV(){const q=v=>/[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v,lines=['Year,Title,Console,Score,Time (minutes),Time (hours),Date finished,Date started,Developer,Genres,Completion'];
+ for(const g of gamesList().sort((a,b)=>a.year-b.year||(a.date<b.date?-1:1)))lines.push([g.year,g.title,g.console,scoreText(g.score),g.minutes,(g.minutes/60).toFixed(2),g.date,g.started||'',g.developer||'',g.genres||'',g.completion||''].map(v=>q(String(v))).join(','));
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([lines.join('\n')+'\n'],{type:'text/csv'}));a.download='Year in Games.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);setPref('lastCopy',Date.now());syncClaims()}
+function pickImport(){const i=document.createElement('input');i.type='file';i.accept='.json,.csv,application/json,text/csv';i.onchange=()=>{if(i.files[0])runImport(i.files[0])};i.click()}
+// The progress sheet stays until closed, so a result or a failure can't be missed.
+async function runImport(file){const mb=(file.size/1048576).toFixed(file.size<1048576?2:0)+' MB';
+ const d=sheet('Import','<p id="importstate" role="status" style="text-align:center;padding:20px 0;overflow-wrap:anywhere"></p>');let step='';
+ const say=async m=>{step=m;$('#importstate',d).textContent=m;setPref('importing',m+' ('+mb+')');await new Promise(r=>setTimeout(r,30))};
+ try{await say(`Reading ${mb}`);let data;
+  if(/\.csv$/i.test(file.name)||file.type==='text/csv')data=fromCSV(await file.text());else data=await readBackup(file,p=>say(`Reading ${p}%`));
+  const n=(data.games?.length||0),c=(data.games||[]).filter(g=>g.cover).length;await say(`Found ${n} finished games${c?` and ${c} covers`:''}`);
+  const{count,restored}=await importBackup(data,m=>{step=m;$('#importstate',d).textContent=m;setPref('importing',m+' ('+mb+')')});
+  setPref('importing','');render();$('#importstate',d).textContent=`Done. ${count} ${count===1?'item':'items'} added${restored?`, ${restored} missing ${restored===1?'cover':'covers'} restored`:''}.${/\.csv$/i.test(file.name)?' CSV files have no covers, so use “Fill in covers and details” in Settings next.':''}`}
+ catch(e){setPref('importing','');$('#importstate',d).textContent=`Import failed at “${step}”: ${e?.name||'Error'}: ${e?.message||'unknown'}`}}
+// If the phone closed the page mid-import, say how far it got.
+function reportStoppedImport(){const at=pref('importing','');if(!at)return;setPref('importing','');sheet('Import',`<p style="text-align:center;padding:20px 0">The last import stopped at: ${esc(at)}</p>`)}
+// For games that came in from a CSV: look each one up on IGDB and fill in the cover and details.
+async function enrich(){const todo=gamesList().filter(g=>!g.igdbID&&!g.noMatch),d=sheet('Fill in covers and details','<p id="importstate" role="status" style="text-align:center;padding:20px 0"></p>'),say=m=>{const e=$('#importstate',d);if(e)e.textContent=m};
+ if(!todo.length)return say('Every game already has its details.');let n=0,hit=0,stop=false;d.addEventListener('close',()=>stop=true);
+ try{for(const g of todo){if(stop)break;say(`${++n} of ${todo.length}: ${g.title}`);const list=await searchGames(g.title),want=norm(g.title),
+   m=list.find(x=>norm(x.title)===want&&(!g.releaseYear||!x.releaseYear||x.releaseYear===g.releaseYear))||list.find(x=>norm(x.title)===want)||list[0];
+   if(!m||!(norm(m.title).includes(want)||want.includes(norm(m.title)))){g.noMatch=true;await save(g);continue}
+   Object.assign(g,{igdbID:m.igdbID,imgId:m.imgId,releaseYear:g.releaseYear||m.releaseYear,developer:g.developer||m.developer,genres:g.genres||m.genres,summary:g.summary||m.summary});
+   if(m.imgId&&!await get('images',g.id))try{await setImage(g.id,await fetchCover(m.imgId))}catch{}
+   await save(g);hit++;await new Promise(r=>setTimeout(r,250))}
+  say(`Done. ${hit} of ${todo.length} games matched.`);render();syncClaims()}catch(e){say('Stopped: '+(e?.message||e))}}
+
+/* ---------- sheets and pieces ---------- */
+function sheet(title,body,right=''){const d=document.createElement('dialog');d.innerHTML=`<div class="dh"><button class="ib" data-close aria-label="Close">✕</button><b>${esc(title)}</b><span>${right||'<span style="display:inline-block;width:40px"></span>'}</span></div><div class="db">${body}</div>`;document.body.append(d);d.addEventListener('close',()=>d.remove());d.addEventListener('click',e=>{if(e.target.closest('[data-close]'))d.close()});d.showModal();watch(d);return d}
+const closeAll=()=>document.querySelectorAll('dialog').forEach(d=>d.close());
+const chip=(t,c)=>`<span class="chip"${c?` style="--c:${c}"`:''}>${esc(t)}</span>`;
+const options=(o,v)=>o.map(([k,l])=>`<option value="${esc(k)}"${k===v?' selected':''}>${esc(l)}</option>`).join('');
+const empty=(icon,title,button)=>`<div class="empty"><div class="big">${icon}</div><h2 style="justify-content:center">${esc(title)}</h2>${button||''}</div>`;
+const meter=(v,big)=>`<div class="meter${big?' big':''}"><i style="width:${Math.round(Math.min(1,Math.max(0,v))*100)}%"></i></div>`;
+const gameRow=g=>`<div class="row open"><button class="open" data-open="${esc(g.id)}"><div class="thumb">${coverHTML(g)}</div><span class="grow"><b>${esc(g.title)}</b><span class="dim">${esc([g.console,dshow(g.date)].filter(Boolean).join(' · '))}</span>${g.completion?`<span class="chips">${chip(g.completion,COMP_COLOR[g.completion])}</span>`:''}</span><span class="score">${scoreText(g.score)}</span></button></div>`;
+const days=s=>Math.max(1,dn(today())-dn(s)+1);
+const playRow=p=>`<div class="row open"><button class="open" data-editrec="${esc(p.id)}"><div class="thumb">${coverHTML(p)}</div><span class="grow"><b>${esc(p.title)}</b><span class="dim">${esc([p.console,'Day '+days(p.started)].filter(Boolean).join(' · '))}</span></span></button><span style="display:flex;gap:6px;padding-right:10px"><button class="mini" data-finish="${esc(p.id)}">Finish</button><button class="mini quiet" data-drop="${esc(p.id)}">Drop</button></span></div>`;
+const upRow=(u,i,n)=>`<div class="row open"><button class="open" data-editrec="${esc(u.id)}"><div class="thumb">${coverHTML(u)}</div><span class="grow"><b>${esc(u.title)}</b><span class="dim">${esc([u.console,u.releaseYear].filter(Boolean).join(' · '))}</span></span></button><span style="display:flex;gap:4px;padding-right:10px;align-items:center"><button class="ib sm" data-up="${esc(u.id)}" aria-label="Move up"${i?'':' disabled style="opacity:.3"'}>▲</button><button class="ib sm" data-down="${esc(u.id)}" aria-label="Move down"${i<n-1?'':' disabled style="opacity:.3"'}>▼</button><button class="mini" data-start="${esc(u.id)}">Start</button></span></div>`;
+const droppedRow=r=>`<div class="row open"><button class="open" data-editrec="${esc(r.id)}"><div class="thumb">${coverHTML(r)}</div><span class="grow"><b>${esc(r.title)}</b><span class="dim">${esc([r.console,dshow(r.droppedDate,true)].filter(Boolean).join(' · '))}</span><span class="chips">${r.reason?chip(r.reason):''}${r.progress?chip(DROP_PROGRESS[r.progress]||r.progress):''}${r.quickWin?chip('Quick win','#4FBF8F'):''}</span></span></button></div>`;
+function challengeRow(d,c,done){const p=d.progress(c),ok=p.current>=p.target;return `<div class="card" style="margin-bottom:8px"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(d.title)}</b><span class="chip" style="--c:${ok?'#4FBF8F':'#F2B134'}">${ok?'Done · ':''}+${d.xp} XP</span></div><div class="dim" style="margin:2px 0 8px">${esc(d.detail)}</div>${meter(p.current/p.target)}<div class="dim" style="margin-top:4px">${p.current} of ${p.target}</div></div>`}
+
+/* ---------- screens ---------- */
+const view={sort:pref('sort','date'),search:''};
+const route=()=>{const[,a,b]=location.hash.split('/');let n='';try{n=decodeURIComponent(b||'')}catch{}return[a||'home',n]};
+const topBar=(back,right='')=>`<header>${back?`<button class="ib" data-go="${back}" aria-label="Back">‹</button>`:'<button class="ib" data-go="settings" aria-label="Settings">⚙︎</button>'}<span class="sp"></span>${right}</header>`;
+function levelCard(c){const t=totals(c),L=levelInfo(t.total);return `<div class="card"><div class="lvl"><div class="n">${L.level}</div><div class="grow" style="flex:1"><b style="font-size:18px">${esc(rankTitle(L.level))}</b><span class="dim">${t.total.toLocaleString('en-GB')} XP · ${L.toNext.toLocaleString('en-GB')} to level ${L.level+1}</span></div></div><div style="margin-top:10px">${meter(L.progress,true)}</div></div>`}
+function home(){const c=ctx(),y=+today().slice(0,4),goal=c.yearGoal,n=c.yearGames.length,play=c.playing,up=c.upNext,m=monthPicks(c).defs,recent=[...c.games].sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0).slice(0,5);
+ return `${topBar('','<button class="ib" data-menu aria-label="Add">＋</button>')}<h1>Year in Games</h1>${levelCard(c)}
+ <h2>${y} <small class="r">${n} ${n===1?'game':'games'}${goal?` of ${goal}`:''}</small></h2>${goal?`<div class="card">${meter(n/goal,true)}<div class="dim" style="margin-top:6px">${n>=goal?'Goal reached 🎉':`${goal-n} to go`}</div></div>`:`<button class="act" data-go="year/${y}">Open ${y}${n?'':' and set a goal'}</button>`}
+ <h2>Playing <small class="r">${play.length} of ${PLAYING_LIMIT}</small></h2>${play.length?`<div class="rows">${play.map(playRow).join('')}</div>`:'<p class="dim">Nothing in progress.</p>'}${play.length<PLAYING_LIMIT?'<button class="act" style="margin-top:8px" data-addplaying>＋ Start a game</button>':''}
+ <h2>Up next <small class="r">${up.length} of ${UPNEXT_LIMIT}</small></h2>${up.length?`<div class="rows">${up.map((u,i)=>upRow(u,i,up.length)).join('')}</div>`:'<p class="dim">Your queue is empty.</p>'}${up.length<UPNEXT_LIMIT?'<button class="act" style="margin-top:8px" data-addupnext>＋ Add to Up next</button>':''}
+ <h2>This month <small class="r"><a href="#/profile" style="color:var(--accent);text-decoration:none">All challenges ›</a></small></h2>${m.map(d=>challengeRow(d,c)).join('')||'<p class="dim">No challenges yet.</p>'}
+ <h2>Recently finished</h2>${recent.length?`<div class="rows">${recent.map(gameRow).join('')}</div>`:'<p class="dim">Nothing logged yet. Tap ＋ to log a finished game.</p>'}
+ <button class="act" style="margin-top:12px" data-go="dropped">Dropped games (${droppedList().length})</button>`}
+function years(){const c=ctx(),list=c.years.sort((a,b)=>b.year-a.year);
+ return `${topBar('','<button class="ib" data-menu aria-label="Add">＋</button>')}<h1>Years</h1>${list.length?`<div class="rows">${list.map(y=>{const avg=y.games.length?y.games.reduce((n,g)=>n+g.score,0)/y.games.length:0,hrs=Math.round(y.games.reduce((n,g)=>n+g.minutes,0)/60);
+  return `<div class="row open"><button class="open" data-go="year/${y.year}"><span class="grow"><b style="font-size:20px">${y.year}</b><span class="dim">${y.games.length} ${y.games.length===1?'game':'games'}${avg?` · avg ${avg.toFixed(1)}`:''}${hrs?` · ${hrs} h`:''}${y.goal?` · goal ${y.goal}`:''}</span></span><span class="dim">›</span></button></div>`}).join('')}</div>`:empty('📅','No years yet','<button class="primary" data-addgame>Log a finished game</button>')}`}
+const SORTS={date:['Newest',(a,b)=>a.date<b.date?1:a.date>b.date?-1:0],score:['Highest score',(a,b)=>b.score-a.score],time:['Longest',(a,b)=>b.minutes-a.minutes],title:['Title',(a,b)=>a.title.localeCompare(b.title,undefined,{sensitivity:'base'})]};
+function yearScreen(y){y=+y;const c=ctx(),yr=c.years.find(x=>x.year===y)||{year:y,goal:goals[y]||null,games:[]},gs=yr.games,avg=gs.length?gs.reduce((n,g)=>n+g.score,0)/gs.length:0,mins=gs.reduce((n,g)=>n+g.minutes,0),best=[...gs].sort((a,b)=>b.score-a.score)[0];
+ const byMonth=Array.from({length:12},(_,i)=>gs.filter(g=>+g.date.slice(5,7)===i+1).length),top=Math.max(1,...byMonth),gen={};for(const g of gs)for(const p of String(g.genres||'').split(','))if(p.trim())gen[p.trim()]=(gen[p.trim()]||0)+1;const genre=Object.entries(gen).sort((a,b)=>b[1]-a[1])[0];
+ const tile=(v,l)=>v?`<div class="tile"><b>${esc(v)}</b><span>${l}</span></div>`:'';
+ return `${topBar('years','<button class="ib" data-addgame aria-label="Add game">＋</button>')}<h1>${y}</h1>
+ <div class="pills"><button class="pill-b on" data-goal="${y}">${yr.goal?`Goal: ${yr.goal} games`:'Set a goal'}</button></div>
+ <div class="tiles">${tile(gs.length,'Games')}${tile(avg&&avg.toFixed(1),'Average score')}${tile(mins&&Math.round(mins/60)+' h','Played')}${tile(best&&scoreText(best.score)+' · '+best.title,'Top rated')}${tile(genre&&genre[0],'Top genre')}</div>
+ ${gs.length?`<h2>By month</h2><div class="months">${byMonth.map((n,i)=>`<div><i style="height:${Math.round(n/top*60)+2}px"></i>${'JFMAMJJASOND'[i]}</div>`).join('')}</div>`:''}
+ <h2>Games <small class="r"><select class="pill" data-view="sort" aria-label="Sort">${options(Object.entries(SORTS).map(([k,v])=>[k,v[0]]),view.sort)}</select></small></h2>
+ ${gs.length?`<div class="rows">${[...gs].sort(SORTS[view.sort]?.[1]||SORTS.date[1]).map(gameRow).join('')}</div>`:empty('🎮',`Nothing finished in ${y} yet`)}`}
+function profile(){const c=ctx(),t=totals(c),m=monthPicks(c).defs,yc=yearPicks(c),have=ACHIEVEMENTS.filter(a=>unlocked(a,c)),sorted=[...have,...ACHIEVEMENTS.filter(a=>!unlocked(a,c))];
+ return `${topBar('','')}<h1>Profile</h1>${levelCard(c)}
+ <div class="tiles"><div class="tile"><b>${t.games.toLocaleString('en-GB')}</b><span>XP from games</span></div><div class="tile"><b>${t.achievements.toLocaleString('en-GB')}</b><span>XP from achievements</span></div><div class="tile"><b>${t.challenges.toLocaleString('en-GB')}</b><span>XP from challenges</span></div></div>
+ <h2>This month</h2>${m.map(d=>challengeRow(d,c)).join('')||'<p class="dim">No challenges yet.</p>'}
+ <h2>${c.now.slice(0,4)} challenges</h2>${yc.map(d=>challengeRow(d,c)).join('')}
+ <h2>Achievements <small class="r">${have.length} of ${ACHIEVEMENTS.length}</small></h2><div class="ach">${sorted.map(a=>{const ok=unlocked(a,c),v=achValue(a,c);return `<div class="${ok?'':'lock'}"><span class="i">${a.icon}</span><b>${esc(a.name)}</b><span>${esc(a.detail)}</span>${ok?`<span style="color:var(--accent)">+${a.xp} XP</span>`:`${meter(v/a.target)}<span>${v} of ${a.target}</span>`}</div>`}).join('')}</div>`}
+function droppedScreen(){const l=droppedList();return `${topBar('home','')}<h1>Dropped</h1>${l.length?`<div class="rows">${l.map(droppedRow).join('')}</div>`:empty('🪦','Nothing dropped yet')}`}
+const signInScreen=()=>`<div class="empty"><img src="icon-180.png" alt="" width="96" height="96" style="border-radius:22px"><h1>Year in Games</h1><button class="primary" data-signin>Sign in with passkey</button><br><button class="ib" data-go="settings" style="font-size:14px;margin-top:16px">Use access key</button><p id="syncstate" role="status">${esc(syncState)}</p></div>`;
+function settings(){const l=locked();return `${topBar('home','')}<h1>${l?'Sign in':'Settings'}</h1>${l?'':`<h2>Backup</h2><div class="stack"><button class="act" data-export>Export backup (everything)</button><button class="act" data-exportcsv>Export CSV</button><button class="act" data-import>Import backup or CSV</button><button class="act" data-enrich>Fill in covers and details</button><button class="act" data-shrink>Shrink covers</button></div>`}<h2>Sync</h2><div class="f"><label>Worker URL<input id="wurl" type="url" autocapitalize="off" autocorrect="off" value="${esc(workerURL())}" placeholder="https://…workers.dev"></label>${pref('session','')?'<input id="wkey" type="hidden"><button class="act red" data-signout>Sign out</button>':`<button class="act" data-signin>Sign in with passkey</button><label>Access key<input id="wkey" type="password" autocomplete="off" value="${esc(pref('key',''))}"></label><button class="act" data-addpasskey>Add passkey</button>`}${pref('session','')?'':`<button class="act" data-saveworker>${syncOn()?'Save':'Connect with key'}</button>`}${syncOn()?'<button class="act" data-syncnow>Sync now</button><button class="act" data-resync>Resync everything</button>'+(pref('session','')?'':'<button class="act red" data-syncoff>Turn off sync</button>'):''}<p class="dim" id="syncstate" role="status" style="text-align:center;margin:0">${esc(syncState||syncedText())}</p></div>${l?'':`<h2>Game lookup</h2><div class="stack"><button class="act" data-testigdb>Test IGDB</button></div><h2>Library <small id="counts"></small></h2><button class="act red" data-wipe>Delete everything</button>`}`}
+function render(){const[r,n]=route(),app=$('#app');observer.disconnect();$('#nav').hidden=locked();
+ if(locked()&&r!=='settings'){app.innerHTML=signInScreen();return}
+ app.innerHTML=r==='years'?years():r==='year'?yearScreen(n):r==='profile'?profile():r==='dropped'?droppedScreen():r==='settings'?settings():home();
+ const tab=r==='year'?'years':r==='dropped'||r==='settings'?'home':r;
+ $('#nav').innerHTML=[['home','🏠','Home'],['years','📅','Years'],['profile','🏆','Profile']].map(([k,i,l])=>`<a href="#/${k==='home'?'':k}" class="${tab===k?'on':''}"><span>${i}</span>${l}</a>`).join('');
+ watch(app);if(r==='settings')showCounts()}
+
+/* ---------- forms ---------- */
+const field=(n,l,v,type='text',extra='')=>`<label>${l}<input name="${n}" type="${type}" value="${esc(v??'')}" ${extra}></label>`;
+const consoleList=()=>`<datalist id="consoles">${[...new Set([...CONSOLES,...recs.map(r=>r.console).filter(Boolean)])].map(c=>`<option value="${esc(c)}">`).join('')}</datalist>`;
+// The cover picker and look-up part, shared by every form.
+function coverBlock(){return `<button type="button" class="act" data-lookup>🔍 Find on IGDB</button><div data-results class="rows"></div><div data-preview></div><label class="act">Choose own cover<input type="file" accept="image/*" data-file hidden></label>`}
+function wireCover(d,state,el,fill){const preview=()=>{$('[data-preview]',d).innerHTML=state.cover?`<img src="${esc(state.cover)}" alt="Cover" style="width:110px;border-radius:8px;margin:4px 0">`:''};preview();
+ $('[data-lookup]',d).onclick=()=>lookup($('[data-results]',d),el.title,(x,cover)=>{fill(x);if(cover){state.cover=cover;state.changed=true}state.imgId=x.imgId;preview()});
+ $('[data-file]',d).onchange=async e=>{const f=e.target.files[0];if(!f)return;try{state.cover=await shrink(await fileURL(f),600);state.changed=true;preview()}catch{toast("Couldn't read that picture")}}}
+const detailFields=['igdbID','releaseYear','developer','genres','summary'];
+const takeDetails=(g,x)=>{for(const k of detailFields)if(x[k]!==undefined&&x[k]!=='')g[k]=x[k];if(x.imgId)g.imgId=x.imgId};
+async function moveImage(from,to){const u=await image(from);if(u)await setImage(to,u)}
+
+async function gameForm(existing,seed={}){const g=existing?{...existing}:{id:uid(),t:'game',title:'',console:'',score:7,minutes:0,date:today(),...seed};
+ const state={cover:existing?await image(g.id):seed.fromId?await image(seed.fromId):'',changed:!existing&&!!seed.fromId,imgId:g.imgId},h=Math.floor(g.minutes/60),m=g.minutes%60;
+ const d=sheet(existing?'Edit game':'Finished game',`<form class="f" novalidate>${field('title','Title',g.title,'text','autocomplete="off"')}${coverBlock()}${field('console','Console',g.console,'text','list="consoles" autocapitalize="off"')}${consoleList()}${field('score','Score (0–10)',scoreText(g.score),'number','step="0.5" min="0" max="10" inputmode="decimal"')}${field('hours','Hours',h||'','number','min="0" inputmode="numeric"')}${field('mins','Minutes',m||'','number','min="0" max="59" inputmode="numeric"')}${field('date','Finished',g.date,'date')}${field('started','Started',g.started||'','date')}<label>Completion<select name="completion">${options([['','None'],...COMPLETIONS.map(c=>[c,c])],g.completion||'')}</select></label>${field('releaseYear','Released',g.releaseYear||'','number','inputmode="numeric"')}${field('developer','Developer',g.developer||'')}${field('genres','Genres',g.genres||'')}<button type="button" class="primary" data-save>Save</button>${existing?'<button type="button" class="act red" data-delete>Delete game</button>':''}</form>`);
+ const el=$('form',d).elements;$('form',d).onsubmit=e=>e.preventDefault();
+ wireCover(d,state,el,x=>{el.title.value=x.title;if(x.releaseYear)el.releaseYear.value=x.releaseYear;if(x.developer)el.developer.value=x.developer;if(x.genres)el.genres.value=x.genres;if(x.platforms[0]&&!el.console.value)el.console.value='';takeDetails(g,x)});
+ $('[data-delete]',d)?.addEventListener('click',async()=>{if(!confirm(`Delete ${existing.title}?`))return;await remove(existing);d.close();render();syncClaims()});
+ $('[data-save]',d).onclick=async()=>{const title=el.title.value.trim();if(!title){el.title.focus();return toast('Add a title')}if(!isDate(el.date.value))return toast('Add the date you finished');
+  g.title=title;g.console=el.console.value.trim();g.score=clampScore(el.score.value);g.minutes=Math.max(0,(+el.hours.value||0)*60+(+el.mins.value||0))|0;g.date=el.date.value;
+  g.started=isDate(el.started.value)?el.started.value:undefined;g.completion=el.completion.value||undefined;g.year=+g.date.slice(0,4);
+  const ry=parseInt(el.releaseYear.value,10);g.releaseYear=ry>=1950&&ry<=2100?ry:undefined;g.developer=el.developer.value.trim()||undefined;g.genres=el.genres.value.trim()||undefined;if(state.imgId)g.imgId=state.imgId;
+  try{await save(g);if(state.changed&&state.cover)await setImage(g.id,state.cover);
+   if(seed.fromId){const p=recs.find(r=>r.id===seed.fromId);if(p)await remove(p)}}catch{return toast("Couldn't save. Storage may be full.")}
+  d.close();render();syncClaims()}}
+async function playingForm(existing,seed={}){const p=existing?{...existing}:{id:uid(),t:'playing',title:'',console:'',started:today(),...seed};
+ const state={cover:existing?await image(p.id):seed.fromId?await image(seed.fromId):'',changed:!existing&&!!seed.fromId,imgId:p.imgId};
+ const d=sheet(existing?'Edit playing':'Start a game',`<form class="f" novalidate>${field('title','Title',p.title,'text','autocomplete="off"')}${coverBlock()}${field('console','Console',p.console,'text','list="consoles" autocapitalize="off"')}${consoleList()}${field('started','Started',p.started,'date')}<button type="button" class="primary" data-save>${existing?'Save':'Start'}</button>${existing?'<button type="button" class="act red" data-delete>Remove</button>':''}</form>`);
+ const el=$('form',d).elements;$('form',d).onsubmit=e=>e.preventDefault();wireCover(d,state,el,x=>{el.title.value=x.title;takeDetails(p,x)});
+ $('[data-delete]',d)?.addEventListener('click',async()=>{if(!confirm(`Remove ${existing.title}?`))return;await remove(existing);d.close();render()});
+ $('[data-save]',d).onclick=async()=>{const title=el.title.value.trim();if(!title){el.title.focus();return toast('Add a title')}if(!existing&&playingList().length>=PLAYING_LIMIT)return toast(`You can play ${PLAYING_LIMIT} at a time`);
+  p.title=title;p.console=el.console.value.trim();p.started=isDate(el.started.value)?el.started.value:today();if(state.imgId)p.imgId=state.imgId;
+  try{await save(p);if(state.changed&&state.cover)await setImage(p.id,state.cover);if(seed.fromId){const u=recs.find(r=>r.id===seed.fromId);if(u){await remove(u);await renumber()}}}catch{return toast("Couldn't save. Storage may be full.")}
+  d.close();render();syncClaims()}}
+async function renumber(){const l=upNextList();for(let i=0;i<l.length;i++)if(l[i].sortOrder!==i){l[i].sortOrder=i;await save(l[i])}}
+function upNextAdd(){const d=sheet('Add to Up next',`<form class="f" novalidate>${field('title','Title','','text','autocomplete="off"')}<button type="button" class="act" data-lookup>🔍 Find on IGDB</button><div data-results class="rows"></div><button type="button" class="act" data-plain>Add without looking up</button></form>`),el=$('form',d).elements;$('form',d).onsubmit=e=>{e.preventDefault();$('[data-lookup]',d).click()};
+ const add=async(x,cover)=>{if(upNextList().length>=UPNEXT_LIMIT)return toast(`Up next holds ${UPNEXT_LIMIT} games`);const u={id:uid(),t:'upnext',title:x.title,added:today(),sortOrder:upNextList().length,console:'',platforms:(x.platforms||[]).join('|'),...Object.fromEntries(detailFields.concat('imgId').filter(k=>x[k]!==undefined&&x[k]!=='').map(k=>[k,x[k]]))};
+  await save(u);if(cover)await setImage(u.id,cover);d.close();render()};
+ $('[data-lookup]',d).onclick=()=>lookup($('[data-results]',d),el.title,add);$('[data-plain]',d).onclick=()=>{const t=el.title.value.trim();if(!t)return toast('Type a title first');add({title:t,platforms:[]},'')}}
+async function upNextEdit(u){const state={cover:await image(u.id)};const d=sheet('Up next',`<div class="hero"><div class="cw">${coverHTML(u)}</div><div><h3>${esc(u.title)}</h3><p class="dim">${esc([u.releaseYear,u.developer].filter(Boolean).join(' · '))}</p></div></div><form class="f" style="margin-top:14px" novalidate>${field('console','Play on',u.console||'','text','list="consoles" autocapitalize="off"')}${consoleList()}</form><div class="stack" style="margin-top:14px"><button class="primary" data-go-start>Start playing</button><button class="act" data-savec>Save console</button><button class="act red" data-delete>Remove from Up next</button></div>`);
+ $('[data-savec]',d).onclick=async()=>{u.console=$('form',d).elements.console.value.trim()||undefined;await save(u);d.close();render()};
+ $('[data-go-start]',d).onclick=()=>{u.console=$('form',d).elements.console.value.trim()||u.console;d.close();startFromQueue(u)};
+ $('[data-delete]',d).onclick=async()=>{await remove(u);await renumber();d.close();render()}}
+function startFromQueue(u){if(playingList().length>=PLAYING_LIMIT)return toast(`You can play ${PLAYING_LIMIT} at a time. Finish or drop one first.`);
+ const platforms=(u.platforms||'').split('|').filter(Boolean);playingForm(null,{title:u.title,console:u.console||(platforms.length===1?platforms[0]:''),fromQueue:true,fromId:u.id,imgId:u.imgId,...Object.fromEntries(detailFields.filter(k=>u[k]!==undefined).map(k=>[k,u[k]]))})}
+async function finishPlaying(p){gameForm(null,{title:p.title,console:p.console,started:p.started,fromQueue:p.fromQueue||undefined,fromId:p.id,imgId:p.imgId,...Object.fromEntries(detailFields.filter(k=>p[k]!==undefined).map(k=>[k,p[k]]))})}
+async function dropForm(source,isExisting){const r=isExisting?{...source}:{id:uid(),t:'dropped',title:source.title,console:source.console||'',yearStarted:+(source.started||today()).slice(0,4),droppedDate:today(),quickWin:false,imgId:source.imgId,...Object.fromEntries(detailFields.filter(k=>source[k]!==undefined).map(k=>[k,source[k]]))};
+ const d=sheet(isExisting?'Dropped game':'Drop game',`<div class="hero"><div class="cw">${coverHTML(source)}</div><div><h3>${esc(r.title)}</h3><p class="dim">${esc(r.console)}</p></div></div><form class="f" style="margin-top:14px" novalidate><label>Why?<select name="reason">${options([['','No reason'],...DROP_REASONS.map(x=>[x,x])],r.reason||'')}</select></label><label>How far?<select name="progress">${options([['','Not sure'],...Object.entries(DROP_PROGRESS)],r.progress||'')}</select></label>${field('droppedDate','Dropped',r.droppedDate,'date')}<label>Quick win<input type="checkbox" name="quickWin"${r.quickWin?' checked':''}></label><button type="button" class="primary" data-save>Save</button>${isExisting?'<button type="button" class="act red" data-delete>Delete</button>':''}</form>`);
+ const el=$('form',d).elements;
+ $('[data-delete]',d)?.addEventListener('click',async()=>{if(!confirm(`Delete ${r.title}?`))return;await remove(source);d.close();render()});
+ $('[data-save]',d).onclick=async()=>{r.reason=el.reason.value||undefined;r.progress=el.progress.value||undefined;r.droppedDate=isDate(el.droppedDate.value)?el.droppedDate.value:today();r.quickWin=el.quickWin.checked;
+  try{await save(r);if(!isExisting){await moveImage(source.id,r.id);await remove(source)}}catch{return toast("Couldn't save. Storage may be full.")}d.close();render();syncClaims()}}
+async function openGame(id){const g=recs.find(r=>r.id===id);if(!g)return;const tile=(v,l)=>v?`<div class="tile"><b>${esc(v)}</b><span>${l}</span></div>`:'',dd=daysToFinish(g);
+ const d=sheet('',`<div class="hero"><div class="cw">${coverHTML(g)}</div><div><h3>${esc(g.title)}</h3><p class="dim">${esc([g.console,g.releaseYear].filter(Boolean).join(' · '))}</p>${g.completion?`<span class="chips">${chip(g.completion,COMP_COLOR[g.completion])}</span>`:''}</div></div>
+ <div class="tiles">${tile(scoreText(g.score),'Score')}${tile(g.minutes&&duration(g.minutes),'Time')}${tile(dshow(g.date,true),'Finished')}${tile(g.started&&dshow(g.started,true),'Started')}${tile(dd&&dd+(dd===1?' day':' days'),'To finish')}${tile(g.developer,'Developer')}${tile(g.genres,'Genres')}${tile('+'+gameXP(g)+' XP','Earned')}</div>${g.summary?`<h2>About</h2><p>${esc(g.summary)}</p>`:''}`,`<button class="ib" data-edit aria-label="Edit">✎</button>`);
+ $('[data-edit]',d).onclick=()=>{d.close();gameForm(g)}}
+function goalForm(y){const d=sheet(`${y} goal`,`<form class="f" novalidate>${field('goal','Games to finish',goals[y]||'','number','min="0" inputmode="numeric"')}<button type="button" class="primary" data-save>Save</button></form>`);
+ $('[data-save]',d).onclick=async()=>{const n=parseInt($('form',d).elements.goal.value,10);if(n>0)goals[y]=n;else delete goals[y];await saveGoals();d.close();render();syncClaims()}}
+function addMenu(){const d=sheet('Add',`<div class="stack"><button class="act" data-addgame>Log a finished game</button><button class="act" data-addplaying>Start playing</button><button class="act" data-addupnext>Add to Up next</button></div>`);d.addEventListener('click',e=>{if(e.target.closest('button[data-addgame],button[data-addplaying],button[data-addupnext]'))d.close()})}
+
+/* ---------- events ---------- */
+document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,find=id=>recs.find(r=>r.id===id);
+ if(d.go!==undefined)location.hash='#/'+(d.go==='home'?'':d.go);
+ else if(d.menu!==undefined)addMenu();
+ else if(d.addgame!==undefined)gameForm(null,{year:undefined});
+ else if(d.addplaying!==undefined){if(playingList().length>=PLAYING_LIMIT)toast(`You can play ${PLAYING_LIMIT} at a time`);else playingForm(null)}
+ else if(d.addupnext!==undefined){if(upNextList().length>=UPNEXT_LIMIT)toast(`Up next holds ${UPNEXT_LIMIT} games`);else upNextAdd()}
+ else if(d.open!==undefined)openGame(d.open);
+ else if(d.editrec!==undefined){const r=find(d.editrec);if(!r)return;r.t==='playing'?playingForm(r):r.t==='upnext'?upNextEdit(r):dropForm(r,true)}
+ else if(d.finish!==undefined){const p=find(d.finish);if(p)finishPlaying(p)}
+ else if(d.drop!==undefined){const p=find(d.drop);if(p)dropForm(p,false)}
+ else if(d.start!==undefined){const u=find(d.start);if(u)startFromQueue(u)}
+ else if(d.up!==undefined||d.down!==undefined){const l=upNextList(),i=l.findIndex(x=>x.id===(d.up??d.down)),j=i+(d.up!==undefined?-1:1);if(i<0||j<0||j>=l.length)return;[l[i],l[j]]=[l[j],l[i]];for(let k=0;k<l.length;k++)if(l[k].sortOrder!==k){l[k].sortOrder=k;await save(l[k])}render()}
+ else if(d.goal!==undefined)goalForm(d.goal);
+ else if(d.import!==undefined)pickImport();
+ else if(d.export!==undefined)exportBackup().catch(()=>toast('Export failed'));
+ else if(d.exportcsv!==undefined)exportCSV();
+ else if(d.enrich!==undefined)enrich();
+ else if(d.saveworker!==undefined){let url=$('#wurl').value.trim().replace(/\/+$/,'');if(url&&!/^https?:\/\//i.test(url))url='https://'+url;const key=$('#wkey').value.trim();if(!url||!key)return toast('Enter the Worker URL and access key');
+  if(syncing)await syncing;setPref('worker',url);setPref('key',key);b.disabled=true;
+  try{await worker('/sync/changes?prefix=y&since=0');await connectSync(url)}catch(x){showSync(x.message)}b.disabled=false}
+ else if(d.signin!==undefined){b.disabled=true;await usePasskey(false);b.disabled=false}
+ else if(d.addpasskey!==undefined){b.disabled=true;await usePasskey(true);b.disabled=false}
+ else if(d.signout!==undefined)signOut();
+ else if(d.syncnow!==undefined)syncNow();
+ else if(d.resync!==undefined){if(syncing)await syncing;await resetSync();syncNow()}
+ else if(d.shrink!==undefined){if(confirm('Make large covers smaller on this device and in sync? Keep your original backup file.'))shrinkStored()}
+ else if(d.syncoff!==undefined){setPref('sync','');syncState='';render()}
+ else if(d.testigdb!==undefined){try{await igdb('games','fields name; limit 1;');toast('Game lookup works')}catch(x){toast(x.message)}}
+ else if(d.wipe!==undefined){if(!confirm(syncOn()?'Delete all games, covers and other data on ALL your synced devices? This cannot be undone.':'Delete all games, covers and other data? This cannot be undone.'))return;const t=db.transaction(['recs','images','meta','stamps'],'readwrite');for(const s of ['recs','images','meta']){const S=t.objectStore(s),r=S.getAllKeys();r.onsuccess=()=>{for(const k of r.result){S.delete(k);stamp(t,PREFIX[s]+k,true)}}}await done(t);
+  // With sync off this only clears this device, so it must not reach the others later.
+  if(!syncOn()){const t2=db.transaction('stamps','readwrite');t2.objectStore('stamps').clear();await done(t2);setPref('syncUrl','');setPref('cursor',0);setPref('synced',0)}imgCache.clear();await load();render();syncSoon()}
+});
+document.addEventListener('change',e=>{const k=e.target.dataset.view;if(k){view[k]=e.target.value;if(k==='sort')setPref('sort',view.sort);render()}});
+addEventListener('hashchange',()=>{closeAll();render();scrollTo(0,0)});
+
+// Safari can fail the first attempt, so try a few times, and always say what actually went wrong.
+async function openWithRetry(){for(let n=1;;n++){try{return await openDB()}catch(e){if(n>=3)throw e;await new Promise(r=>setTimeout(r,400*n))}}}
+async function start(){let step='open';
+ const slow=setTimeout(()=>{const b=$('#boot');if(b)b.innerHTML='Still waiting for storage. Close every other Year in Games tab and window, then <button class="primary" onclick="location.reload()">Try again</button>'},6000);
+ try{db=await openWithRetry();step='load';await load();step='show';render();clearTimeout(slow);reportStoppedImport()}
+ catch(e){clearTimeout(slow);console.error(e);$('#app').innerHTML=empty('⚠️',step==='show'?"Year in Games couldn't start":"Storage isn't available",'<button class="primary" onclick="location.reload()">Try again</button>')+`<p class="dim" style="text-align:center;overflow-wrap:anywhere">${esc(step)}: ${esc(e?.name||'Error')}: ${esc(e?.message||'')}</p><p class="dim" style="text-align:center">If you use Private Browsing, Lockdown Mode or block all cookies, turn that off for this site.</p>`;return}
+ try{navigator.storage?.persist?.().catch(()=>{})}catch{}
+ if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+ syncNow();syncClaims()}
+start();
+</script>
+</body>
+</html>
